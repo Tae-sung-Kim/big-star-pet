@@ -48,11 +48,13 @@ async function pushTarget(root: string): Promise<PushTarget | undefined> {
   const remote = [own, 'origin'].find((r) => remotes.includes(r)) ?? remotes[0] ?? '';
   const there = `refs/remotes/${remote}/${branch}`;
   const known = (await git(root, ['rev-parse', '--verify', '-q', there])).code === 0;
-  const range = known ? [`${there}..HEAD`] : ['HEAD', '--not', `--remotes=${remote}`];
+  const sha = (await git(root, ['rev-parse', '--verify', '-q', 'HEAD'])).out.trim();
+  if (!sha) return undefined;
+  const range = known ? [`${there}..${sha}`] : [sha, '--not', `--remotes=${remote}`];
   const commits = Number((await git(root, ['rev-list', '--count', ...range])).out) || 0;
   if (!commits) return undefined;
   const url = (await git(root, ['remote', 'get-url', '--push', remote])).out.trim().replace(/\/\/[^/@]*@/, '//');
-  return { remote, url, branch, commits };
+  return { remote, url, branch, sha, commits };
 }
 
 /** Pure. `status --porcelain -z` + `diff --numstat -z` → files. */
@@ -84,6 +86,7 @@ export async function listChanges(cwd: string): Promise<Changes> {
       git(r.root, [...DIFF, '--numstat', '-z', r.base]),
       pushTarget(r.root),
     ]);
+    if (status.code !== 0) throw new Error(status.err);
     const files = parseChanges(status.out, numstat.out);
     return { files: files.slice(0, MAX_FILES), more: Math.max(0, files.length - MAX_FILES), push };
   } catch (e) {

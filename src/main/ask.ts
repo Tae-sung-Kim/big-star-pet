@@ -117,8 +117,41 @@ export function killTree(p: ChildProcess): void {
 let sessions: AskSessions = { code: null, base: null, baseTs: null };
 let proc: (ChildProcess & { cancelled?: boolean }) | null = null;
 
-export function ask(question: string, forkFrom: string | null): Promise<AskResult> {
-  if (proc) return Promise.resolve({ ok: false, error: '아직 이전 질문에 답하는 중이에요' });
+/** Sends `input` through stdin, waits for the end and gives everything it printed. */
+export function collect(
+  p: ChildProcess,
+  input: string,
+  ms: number,
+): Promise<{ out: string; err: string; code: number | null; timedOut: boolean; error?: NodeJS.ErrnoException }> {
+  return new Promise((resolve) => {
+    let out = '';
+    let err = '';
+    let timedOut = false;
+    const killer = setTimeout(() => {
+      timedOut = true;
+      killTree(p);
+    }, ms);
+    const end = (code: number | null, error?: NodeJS.ErrnoException) => {
+      clearTimeout(killer);
+      resolve({ out, err, code, timedOut, error });
+    };
+    p.stdout?.setEncoding('utf8'); // a chunk can end in the middle of a Korean letter
+    p.stderr?.setEncoding('utf8');
+    p.stdout?.on('data', (d) => {
+      out += d;
+    });
+    p.stderr?.on('data', (d) => {
+      err += d;
+    });
+    p.on('error', (e) => end(null, e));
+    p.on('close', (code) => end(code));
+    p.stdin?.on('error', () => {}); // process may exit before reading stdin
+    p.stdin?.end(input);
+  });
+}
+
+export async function ask(question: string, forkFrom: string | null): Promise<AskResult> {
+  if (proc) return { ok: false, error: '아직 이전 질문에 답하는 중이에요' };
   const found = forkFrom && safe(forkFrom) ? listSessions().find((x) => x.id === forkFrom) : undefined;
   // file time, not the session's ts: that one also moves on signals that add nothing to the conversation
   const base = found
@@ -133,44 +166,17 @@ export function ask(question: string, forkFrom: string | null): Promise<AskResul
   const p: ChildProcess & { cancelled?: boolean } = spawnClaude(built.args, built.cwd, env);
   proc = p;
 
-  return new Promise((resolve) => {
-    let out = '';
-    let err = '';
-    let timedOut = false;
-    const killer = setTimeout(() => {
-      timedOut = true;
-      cancelAsk();
-    }, TIMEOUT_MS);
-    const finish = (r: AskResult) => {
-      clearTimeout(killer);
-      proc = null;
-      resolve(r);
-    };
-    p.stdout?.setEncoding('utf8'); // a chunk can end in the middle of a Korean letter
-    p.stderr?.setEncoding('utf8');
-    p.stdout?.on('data', (d) => {
-      out += d;
-    });
-    p.stderr?.on('data', (d) => {
-      err += d;
-    });
-    p.on('error', (e: NodeJS.ErrnoException) =>
-      finish({ ok: false, error: e.code === 'ENOENT' ? NOT_FOUND : String(e.message || e) }),
-    );
-    p.on('close', (code) => {
-      if (p.cancelled) return finish({ ok: false, error: timedOut ? '5분이 넘어서 멈췄어요' : '취소했어요' });
-      const { result, sessionId } = parseAskOutput(out, err, code);
-      if (sessionId) {
-        sessions = { ...sessions, code: sessionId };
-        rememberSession(sessionId, paths.petSessions());
-      } else if (claudeMissing(code)) {
-        return finish({ ok: false, error: NOT_FOUND });
-      }
-      finish(result);
-    });
-    p.stdin?.on('error', () => {}); // process may exit before reading stdin
-    p.stdin?.end(question);
-  });
+  const { out, err, code, timedOut, error } = await collect(p, question, TIMEOUT_MS);
+  proc = null;
+  if (error) return { ok: false, error: error.code === 'ENOENT' ? NOT_FOUND : String(error.message || error) };
+  if (timedOut) return { ok: false, error: '5분이 넘어서 멈췄어요' };
+  if (p.cancelled) return { ok: false, error: '취소했어요' };
+  const { result, sessionId } = parseAskOutput(out, err, code);
+  if (sessionId) {
+    sessions = { ...sessions, code: sessionId };
+    rememberSession(sessionId, paths.petSessions());
+  } else if (claudeMissing(code)) return { ok: false, error: NOT_FOUND };
+  return result;
 }
 
 export function cancelAsk(): void {

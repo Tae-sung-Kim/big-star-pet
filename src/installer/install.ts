@@ -28,15 +28,12 @@ export function installHooks(opts: { remove?: boolean; hookPath?: string; now?: 
     } catch {
       return fail(`${file} 가 올바른 JSON이 아니라서 건드리지 않았어요. 먼저 고쳐 주세요.`);
     }
-    const stamp = (opts.now ?? new Date()).toISOString().replace(/[:.]/g, '-');
-    const backup = `${file}.bak-${stamp}`;
-    copyFileSync(file, backup);
     mode = statSync(file).mode & 0o777;
-    lines.push(`• 백업: ${backup}`);
   } else {
     mkdirSync(dir, { recursive: true });
   }
 
+  const before = mode === undefined ? null : JSON.stringify(settings);
   const command = opts.hookPath ? hookCommand(opts.hookPath) : undefined;
   let next = applyHooks(settings, { remove: opts.remove, command });
 
@@ -46,10 +43,18 @@ export function installHooks(opts: { remove?: boolean; hookPath?: string; now?: 
     .map((f) => readJson(join(dir, f)));
   const sl = restoreStatusLine(next, backups);
   next = sl.settings;
+  const changed = JSON.stringify(next) !== before;
+  if (changed && before !== null) {
+    const stamp = (opts.now ?? new Date()).toISOString().replace(/[:.]/g, '-');
+    const backup = `${file}.bak-${stamp}`;
+    copyFileSync(file, backup);
+    lines.push(`• 백업: ${backup}`);
+  }
   if (sl.action === 'restored') lines.push(`• 원래 쓰던 statusLine 복원: ${next.statusLine?.command ?? ''}`);
   if (sl.action === 'removed') lines.push('• 펫이 바꿨던 statusLine 제거');
 
-  writeJsonAtomic(existsSync(file) ? realpathSync(file) : file, next, 2, mode); // realpath: keep a symlinked settings.json a symlink
+  // realpath: keep a symlinked settings.json a symlink
+  if (changed) writeJsonAtomic(existsSync(file) ? realpathSync(file) : file, next, 2, mode);
 
   if (opts.remove) {
     lines.push(`✔ 펫 hooks 제거 완료: ${file}`);

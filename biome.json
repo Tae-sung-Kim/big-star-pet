@@ -2,7 +2,7 @@
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!reference", "!out", "!dist", "!node_modules", "!.claude", "!**/*.md"]
+    "includes": ["**", "!.token-optimizer", "!reference", "!out", "!dist", "!node_modules", "!.claude", "!**/*.md"]
   },
   "formatter": {
     "enabled": true,

@@ -1,6 +1,6 @@
 // Commit and push from the chat window (SPEC 5-10). Plain git with the user's own login; never forces.
-import type { GitResult } from '@shared/types';
-import { killTree, parseAskOutput, spawnClaude } from './ask';
+import type { GitResult, PushTarget } from '@shared/types';
+import { collect, parseAskOutput, spawnClaude } from './ask';
 import { diffOf, git, listChanges, repo } from './changes';
 
 const COMMIT_MS = 120_000; // the repository's own hooks may run tests
@@ -23,6 +23,8 @@ export function gitProblem(err: string): string {
   return err.trim().slice(-400) || '알 수 없는 문제로 실패했어요';
 }
 
+const CONFLICT = '충돌이 남은 파일이 있어요. 아래 칸에 "충돌을 풀고 git add 까지 해줘"라고 시킨 뒤 다시 커밋해 주세요.';
+
 const failed = (e: unknown): GitResult => ({
   ok: false,
   error: (e as { killed?: boolean })?.killed ? '너무 오래 걸려서 멈췄어요' : 'git을 실행하지 못했어요',
@@ -42,27 +44,38 @@ export async function commit(cwd: string, paths: string[], message: string): Pro
     if (!message.trim()) return { ok: false, error: '커밋 메시지를 적어 주세요' };
     const list = ['--pathspec-from-file=-', '--pathspec-file-nul'];
     const join = (files: { path: string }[]) => files.map((f) => f.path).join('\0');
+    const open = await git(c.root, ['diff', '--name-only', '--diff-filter=U', '-z']);
+    if (open.code !== 0) return { ok: false, error: gitProblem(open.err) };
+    const conflicts = open.out.split('\0');
+    if (c.files.some((f) => conflicts.includes(f.path))) return { ok: false, error: CONFLICT };
     const fresh = c.files.filter((f) => f.untracked);
-    if (fresh.length) {
-      const add = await git(c.root, ['add', ...list], { input: join(fresh) });
-      if (add.code !== 0) return { ok: false, error: gitProblem(add.err) };
+    let done = false;
+    try {
+      if (fresh.length) {
+        const add = await git(c.root, ['add', ...list], { input: join(fresh) });
+        if (add.code !== 0) return { ok: false, error: gitProblem(add.err) };
+      }
+      const args = ['commit', '-q', '--only', '-m', message.trim(), ...list];
+      const r = await git(c.root, args, { input: join(c.files), timeout: COMMIT_MS });
+      done = r.code === 0;
+      return done ? { ok: true } : { ok: false, error: gitProblem(r.err || r.out) };
+    } finally {
+      // new files go back to being new
+      if (!done && fresh.length) await git(c.root, ['reset', '-q', ...list], { input: join(fresh) }).catch(() => {});
     }
-    const args = ['commit', '-q', '--only', '-m', message.trim(), ...list];
-    const r = await git(c.root, args, { input: join(c.files), timeout: COMMIT_MS });
-    return r.code === 0 ? { ok: true } : { ok: false, error: gitProblem(r.err || r.out) };
   } catch (e) {
     return failed(e);
   }
 }
 
-export async function push(cwd: string): Promise<GitResult> {
+/** Pushes exactly what the user was shown, even if there are newer commits by now. */
+export async function push(cwd: string, to: PushTarget): Promise<GitResult> {
   try {
-    const { push: to } = await listChanges(cwd);
-    const r = await repo(cwd);
-    if (!to || !r) return { ok: false, error: '올릴 커밋이 없어요' };
-    const ref = `refs/heads/${to.branch}`;
-    const p = await git(r.root, ['push', '-u', to.remote, `${ref}:${ref}`], { timeout: PUSH_MS });
-    return p.code === 0 ? { ok: true } : { ok: false, error: gitProblem(p.err) };
+    const p = await git(cwd, ['push', to.remote, `${to.sha}:refs/heads/${to.branch}`], { timeout: PUSH_MS });
+    if (p.code !== 0) return { ok: false, error: gitProblem(p.err) };
+    // `push -u` only works with a branch name; without this a later `git pull` would not know where from
+    await git(cwd, ['branch', `--set-upstream-to=${to.remote}/${to.branch}`, to.branch]).catch(() => {});
+    return { ok: true };
   } catch (e) {
     return failed(e);
   }
@@ -87,25 +100,11 @@ export async function writeMessage(cwd: string, paths: string[]): Promise<GitRes
     const args = ['-p', '--safe-mode', '--tools', '', '--no-session-persistence', '--model', 'haiku'];
     const env = { ...process.env, BIG_STAR_PET_ASK: '1' }; // our hook ignores this run
     const p = spawnClaude([...args, '--output-format', 'json', '--system-prompt', SYSTEM], c.root, env);
-    return await new Promise((resolve) => {
-      let out = '';
-      let err = '';
-      const killer = setTimeout(() => killTree(p), MESSAGE_MS);
-      p.stdout?.setEncoding('utf8').on('data', (d: string) => (out += d));
-      p.stderr?.setEncoding('utf8').on('data', (d: string) => (err += d));
-      p.on('error', () => resolve({ ok: false, error: '메시지를 쓰지 못했어요. 직접 적어 주세요.' }));
-      p.on('close', (code) => {
-        clearTimeout(killer);
-        const { result } = parseAskOutput(out, err, code);
-        resolve(
-          result.ok && result.text
-            ? { ok: true, message: result.text }
-            : { ok: false, error: `메시지를 쓰지 못했어요. 직접 적어 주세요. ${result.error ?? ''}`.trim() },
-        );
-      });
-      p.stdin?.on('error', () => {});
-      p.stdin?.end(prompt.slice(0, MAX_PROMPT));
-    });
+    const r = await collect(p, prompt.slice(0, MAX_PROMPT), MESSAGE_MS);
+    const { result } = parseAskOutput(r.out, r.err, r.code);
+    if (!r.error && result.ok && result.text) return { ok: true, message: result.text };
+    const why = r.error ? '' : (result.error ?? '');
+    return { ok: false, error: `메시지를 쓰지 못했어요. 직접 적어 주세요. ${why}`.trim() };
   } catch (e) {
     return failed(e);
   }

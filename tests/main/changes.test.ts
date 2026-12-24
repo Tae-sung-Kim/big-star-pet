@@ -67,8 +67,14 @@ it('commits only the chosen files, then pushes to the same branch name; a newer 
   expect(c.files.map((f) => f.path)).toEqual(['left.txt']);
   expect(c.push).toMatchObject({ remote: 'origin', branch: 'main', commits: 2 });
 
-  expect(await push(work)).toEqual({ ok: true });
-  expect(at(remote, 'rev-parse', 'main')).toBe(at(work, 'rev-parse', 'HEAD'));
+  at(work, 'reset', '-q');
+  at(work, 'commit', '-q', '--allow-empty', '-m', 'made while the user was being asked');
+  expect(c.push && (await push(work, c.push))).toEqual({ ok: true });
+  expect(at(remote, 'rev-parse', 'main')).toBe(at(work, 'rev-parse', 'HEAD~1')); // only what was shown
+  expect(at(work, 'rev-parse', '--abbrev-ref', '@{u}')).toBe('origin/main');
+  const rest = (await listChanges(work)).push;
+  expect(rest?.commits).toBe(1);
+  expect(rest && (await push(work, rest))).toEqual({ ok: true });
   expect((await listChanges(work)).push).toBeUndefined();
 
   at(dir, 'clone', '-q', '-b', 'main', remote, 'other');
@@ -76,9 +82,38 @@ it('commits only the chosen files, then pushes to the same branch name; a newer 
   at(other, '-c', 'user.name=o', '-c', 'user.email=o@o', 'commit', '-q', '--allow-empty', '-m', 'theirs');
   at(other, 'push', '-q');
   expect((await commit(work, ['left.txt'], 'mine')).ok).toBe(true);
-  const r = await push(work);
-  expect(r.ok ? '' : r.error).toContain('먼저 올린 내용');
+  const mine = (await listChanges(work)).push;
+  const r = mine && (await push(work, mine));
+  expect(r?.ok ? '' : r?.error).toContain('먼저 올린 내용');
   expect(at(remote, 'log', '-1', '--format=%s', 'main')).toBe('theirs');
+}, 30_000);
+
+it('refuses conflicts, leaves new files new after a failed commit, and says when git cannot read the folder', async () => {
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 't');
+  git('config', 'user.email', 't@t');
+  const file = join(dir, 'f.txt');
+  writeFileSync(file, '1\n');
+  git('add', '.');
+  git('commit', '-qm', 'a');
+  writeFileSync(file, 'mine\n');
+  git('stash');
+  writeFileSync(file, 'theirs\n');
+  git('commit', '-qam', 'b');
+  expect(() => execFileSync('git', ['stash', 'pop'], { cwd: dir, stdio: 'pipe' })).toThrow();
+  const r = await commit(dir, ['f.txt'], 'x');
+  expect(r.ok ? '' : r.error).toContain('충돌');
+  git('checkout', '-q', '--theirs', 'f.txt');
+  git('add', 'f.txt');
+  expect(await commit(dir, ['f.txt'], 'solved')).toEqual({ ok: true });
+
+  writeFileSync(join(dir, '.git', 'hooks', 'pre-commit'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  writeFileSync(join(dir, 'new.txt'), 'n\n');
+  expect((await commit(dir, ['new.txt'], 'x')).ok).toBe(false);
+  expect(git('status', '--short').toString()).toBe('?? new.txt\n');
+
+  writeFileSync(join(dir, '.git', 'index'), 'broken');
+  expect((await listChanges(dir)).error).toContain('읽지 못했어요');
 }, 30_000);
 
 it('gitProblem explains login and identity errors', () => {

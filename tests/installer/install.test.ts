@@ -46,6 +46,14 @@ describe('installHooks', () => {
     expect(read().model).toBe('opus');
   });
 
+  it('makes no new backup when nothing changes', () => {
+    writeFileSync(settingsFile(), '{}');
+    installHooks({ hookPath: HOOK, now: new Date('2026-01-01') });
+    const r = installHooks({ hookPath: HOOK, now: new Date('2026-01-02') });
+    expect(r.ok).toBe(true);
+    expect(backups()).toHaveLength(1);
+  });
+
   it.skipIf(process.platform === 'win32')('keeps a private settings.json private', () => {
     writeFileSync(settingsFile(), '{}');
     chmodSync(settingsFile(), 0o600);

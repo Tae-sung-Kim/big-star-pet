@@ -128,7 +128,9 @@ api.onTermAppend(({ id, items }) => {
   if (id === termId) appendTerm(items);
 });
 api.onTermReload(() => {
-  if (!asking) void loadTerm(selected);
+  // a half-written text belongs to the conversation on screen: don't switch under it
+  if (asking || gitBusy || input.value.trim() || commitMsg.value.trim()) return;
+  void loadTerm(selected);
 });
 
 // ---------- next instruction for the terminal (SPEC 5-8) ----------

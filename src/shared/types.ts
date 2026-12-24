@@ -192,6 +192,8 @@ export interface PushTarget {
   /** without any login in it */
   url: string;
   branch: string;
+  /** the newest commit counted: only up to here is pushed */
+  sha: string;
   commits: number;
 }
 export type GitResult = { ok: true; message?: string } | { ok: false; error: string };

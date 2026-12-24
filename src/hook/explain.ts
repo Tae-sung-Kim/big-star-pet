@@ -5,8 +5,17 @@ import type { Explain, ExplainLevel } from '@shared/types';
 import { base, shorten } from './messages';
 
 const LEVELS: ExplainLevel[] = ['read', 'change', 'run', 'net', 'unknown', 'secret', 'danger'];
-const DANGER =
-  /\b(rm|rmdir|shred|mkfs\S*|sudo|Remove-Item|taskkill|Stop-Process|shutdown)\b|\breset\s+--hard|\bgit\s+clean\b|\bpush\b.*(--force|--delete|\s-f\b)|\b(curl|wget)\b[^;\n]*\|\s*\w*sh\b/i;
+const DANGER = [
+  /\b(rm|rmdir|shred|mkfs\S*|sudo|Remove-Item|taskkill|Stop-Process|shutdown)\b/i,
+  /\b(curl|wget)\b[^;\n]*\|\s*\w*sh\b/i,
+  // work that was never committed is gone for good
+  /\breset\s+--hard|\bgit\s+clean\b|\bstash\s+(drop|clear)\b/i,
+  /\bgit\b[^\n;&|]*\scheckout\b[^\n;&|]*\s(--|\.|-f|--force)(\s|$)/i,
+  /\bgit\b[^\n;&|]*\srestore\b(?![^\n;&|]*--staged)/i,
+  // overwrites or deletes what others can see; +branch = force, :branch = delete
+  /\bpush\b.*(--force|--delete|--mirror|--prune|\s-[fd]\b)|\bgit\b[^\n;&|]*\spush\b[^\n;&|]*\s["']?[+:]\w/i,
+  /\b(npm|pnpm|yarn)\b[^\n;&|]*\sunpublish\b/i,
+];
 
 interface Step {
   text: string;
@@ -34,7 +43,11 @@ export function splitShell(line: string): Command[] | null {
   for (let i = 0; i < line.length; i++) {
     const c = line[i] ?? '';
     const next = line[i + 1] ?? '';
-    if (c === "'") {
+    if (c === '#' && word === null) {
+      while (i + 1 < line.length && line[i + 1] !== '\n') i++; // comment
+    } else if (c === '$' && (next === "'" || next === '"')) {
+      return null; // $'…' has its own escapes
+    } else if (c === "'") {
       const end = line.indexOf("'", i + 1);
       if (end < 0) return null;
       word = (word ?? '') + line.slice(i + 1, end);
@@ -216,7 +229,7 @@ function explainShell(command: string, bash: boolean): Pick<Explain, 'level' | '
     }
   }
   if (!commands) steps.push({ text: '여러 명령이 섞인 복잡한 명령', level: 'unknown' });
-  if (DANGER.test(command) && !steps.some((s) => s.level === 'danger')) {
+  if (DANGER.some((d) => d.test(command)) && !steps.some((s) => s.level === 'danger')) {
     steps.push({ text: '지우기, 강제로 바꾸기 같은 명령이 들어 있어요', level: 'danger' });
   }
   const merged = new Map<string, Set<string>>();

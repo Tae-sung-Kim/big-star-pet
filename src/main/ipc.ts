@@ -41,7 +41,7 @@ async function confirmPush(cwd: string, w: BrowserWindow | null): Promise<GitRes
     cancelId: 1,
     noLink: true,
   });
-  return response === 0 ? push(cwd) : null;
+  return response === 0 ? push(cwd, to) : null;
 }
 
 const celebrate = (r: GitResult | null, message: string, reaction: 'confetti' | 'rocket'): void => {
