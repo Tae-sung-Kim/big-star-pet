@@ -13,16 +13,16 @@ const PET_SESSIONS_MAX = 200;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-// ---------- sessions the pet made itself (hidden from the list) ----------
-export function petSessionIds(): Set<string> {
-  const ids = readJson(paths.petSessions(), []);
+// ---------- sessions the pet made itself: questions (hidden from the list) and work ----------
+export function sessionIds(file: string): Set<string> {
+  const ids = readJson(file, []);
   return new Set(Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []);
 }
 
-export function rememberPetSession(id: string): void {
+export function rememberSession(id: string, file: string): void {
   if (!id) return;
   try {
-    writeJsonAtomic(paths.petSessions(), [...petSessionIds(), id].slice(-PET_SESSIONS_MAX));
+    writeJsonAtomic(file, [...sessionIds(file), id].slice(-PET_SESSIONS_MAX));
   } catch {
     // best effort
   }
@@ -98,9 +98,11 @@ export function listSessions(): TermSession[] {
     }
     byId.set(id, { ...prev, ...v, id, ts: Math.max(v.ts || 0, prev?.ts ?? 0, mtime) });
   }
-  const pet = petSessionIds();
+  const pet = sessionIds(paths.petSessions());
+  const work = sessionIds(paths.workSessions());
   return [...byId.values()]
     .filter((s) => s.transcript && !pet.has(s.id) && existsSync(s.transcript))
+    .map((s) => (work.has(s.id) ? { ...s, work: true } : s))
     .sort((a, b) => b.ts - a.ts);
 }
 

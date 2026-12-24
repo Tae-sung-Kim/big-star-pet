@@ -9,6 +9,7 @@ export const paths = {
   state: () => join(petHome(), 'state.json'),
   sessions: () => join(petHome(), 'sessions.json'),
   petSessions: () => join(petHome(), 'pet-sessions.json'),
+  workSessions: () => join(petHome(), 'work-sessions.json'),
   config: () => join(petHome(), 'config.json'),
   command: () => join(petHome(), 'command.json'),
   events: () => join(petHome(), 'events'),

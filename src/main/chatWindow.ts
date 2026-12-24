@@ -6,6 +6,7 @@ import { characterInfo, config, save } from './config';
 import { nextInfo } from './next';
 import { petWindow } from './petWindow';
 import { follow, listSessions, readTail } from './transcript';
+import { workRunning } from './work';
 
 let chat: BrowserWindow | null = null;
 let quitting = false;
@@ -166,7 +167,14 @@ export function termOpen(id: string): TermOpenResult {
     (items) => sendToChat(IPC.termAppend, { id: s.id, items }),
     () => sendToChat(IPC.termReload),
   );
-  return { sessions, session: s, items: tail.items, truncated: tail.truncated, next: nextInfo(s.id) };
+  return {
+    sessions,
+    session: s,
+    items: tail.items,
+    truncated: tail.truncated,
+    next: nextInfo(s.id),
+    running: workRunning(s.id),
+  };
 }
 
 const QUIET_MS = 30_000;

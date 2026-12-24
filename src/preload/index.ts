@@ -42,6 +42,11 @@ const api: PetApi = {
   termClose: send(IPC.termClose),
   onNext: on(IPC.next),
   setNext: (id, text) => ipcRenderer.invoke(IPC.nextSet, id, text),
+  pickFolder: () => ipcRenderer.invoke(IPC.pickFolder),
+  startWork: (cwd, text) => ipcRenderer.invoke(IPC.workStart, cwd, text),
+  sendWork: (id, text) => ipcRenderer.invoke(IPC.workSend, id, text),
+  stopWork: send(IPC.workStop),
+  onWorkEnd: on(IPC.workEnd),
   openGeneral: (q) => ipcRenderer.invoke(IPC.openGeneral, q),
   copy: send(IPC.copy),
 };

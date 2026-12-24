@@ -118,6 +118,11 @@ export const IPC = {
   termOpen: 'term-open',
   next: 'next',
   nextSet: 'next-set',
+  pickFolder: 'pick-folder',
+  workStart: 'work-start',
+  workSend: 'work-send',
+  workStop: 'work-stop',
+  workEnd: 'work-end',
   termClose: 'term-close',
   resetAll: 'reset-all',
   petState: 'pet-state',
@@ -143,6 +148,14 @@ export interface TermSession {
   cwd: string;
   ts: number;
   ended?: boolean;
+  /** started from the pet: the chat box continues it instead of asking a copy */
+  work?: boolean;
+}
+
+export type WorkResult = { ok: true; id?: string } | { ok: false; error: string };
+export interface WorkEnd {
+  id: string;
+  error?: string;
 }
 
 export interface TermOpenResult {
@@ -151,6 +164,8 @@ export interface TermOpenResult {
   items: TranscriptItem[];
   truncated?: boolean;
   next?: NextInfo;
+  /** the pet's own work is going on in it */
+  running?: boolean;
   error?: string;
 }
 
@@ -199,6 +214,11 @@ export interface PetApi {
   onNext(cb: (n: NextInfo) => void): void;
   /** '' cancels */
   setNext(id: string, text: string): Promise<NextInfo>;
+  pickFolder(): Promise<string | null>;
+  startWork(cwd: string, text: string): Promise<WorkResult>;
+  sendWork(id: string, text: string): Promise<WorkResult>;
+  stopWork(id: string): void;
+  onWorkEnd(cb: (w: WorkEnd) => void): void;
   openGeneral(question: string): Promise<OpenGeneralResult>;
   copy(text: string): void;
 }

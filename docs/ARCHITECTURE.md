@@ -99,6 +99,10 @@ big-star-pet/
 | `ask-cancel` | chat → main | – | 취소 |
 | `next` | main → chat | NextInfo | 예약한 지시와 작업 중 여부 |
 | `next-set` (invoke) | chat → main | id, 글 (빈 값 = 취소) | 다음 지시 예약 |
+| `pick-folder` (invoke) | chat → main | – | 폴더 고르기 창 |
+| `work-start` / `work-send` (invoke) | chat → main | 폴더, 글 / id, 글 | 펫에서 작업 시작 / 이어서 |
+| `work-stop` | chat → main | id | 작업 멈추기 |
+| `work-end` | main → chat | WorkEnd | 작업 끝, 실패 이유 |
 | `term-open` (invoke) | chat → main | id\|'auto' | 대화 목록 + 열기 |
 | `term-close` | chat → main | – | 따라가기 중지 |
 | `open-general` (invoke) | chat → main | q | 질문을 클립보드로 + 앱/웹 새 채팅 열기 |

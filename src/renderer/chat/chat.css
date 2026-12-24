@@ -96,6 +96,13 @@ body {
 .chat-head select {
   -webkit-app-region: no-drag;
 }
+.chat-tools {
+  display: flex;
+  gap: 5px;
+  padding: 0 10px 8px;
+  background: var(--head);
+}
+.chat-tools button,
 .chat-head button {
   border: none;
   background: rgba(255, 255, 255, 0.55);
@@ -273,7 +280,26 @@ body {
   border-top: none;
   border-bottom: 1px solid var(--line);
 }
+#work-form {
+  flex-wrap: wrap;
+}
+#work-folder {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 6px;
+}
+#work-cwd {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+  background: #fff;
+}
 #chat-input,
+#work-input,
 #web-input,
 #name-input {
   flex: 1;
@@ -287,6 +313,7 @@ body {
   background: #fff;
 }
 #chat-input:focus,
+#work-input:focus,
 #web-input:focus,
 #name-input:focus {
   border-color: var(--accent);

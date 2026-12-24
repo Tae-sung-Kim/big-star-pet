@@ -15,6 +15,9 @@ const send = $<HTMLButtonElement>('chat-send');
 let petName = CHARACTER_NAMES.tofu;
 let asking = false;
 let termId: string | null = null;
+/** the shown conversation was started from the pet: the box below continues it */
+let isWork = false;
+let working = false;
 
 const MAX_TERM_ITEMS = 400;
 const HINT = {
@@ -84,7 +87,10 @@ function fillSelect(sessions: TermSession[], selected: string): void {
   termSelect.replaceChildren();
   const opts: [string, string][] = [
     ['auto', '자동 (최근 대화)'],
-    ...sessions.map((s): [string, string] => [s.id, `${s.project || '?'} · ${ago(s.ts)}${s.ended ? ' (종료됨)' : ''}`]),
+    ...sessions.map((s): [string, string] => [
+      s.id,
+      `${s.project || '?'} · ${ago(s.ts)}${s.work ? ' (펫 작업)' : s.ended ? ' (종료됨)' : ''}`,
+    ]),
   ];
   for (const [value, label] of opts) termSelect.add(new Option(label, value));
   termSelect.value = selected;
@@ -104,6 +110,10 @@ async function loadTerm(sel: string): Promise<void> {
   const keep = id === termId || asking ? [...termLog.querySelectorAll('[data-pet]')] : [];
   termId = id;
   termLog.replaceChildren();
+  isWork = !!r.session?.work;
+  working = !!r.running;
+  refreshSend();
+  fillFolders(r.sessions);
   showNext(r.next);
   if (!r.session) termHint(HINT.noTerm);
   if (r.truncated) termHint(HINT.truncated);
@@ -152,6 +162,7 @@ const webForm = $<HTMLFormElement>('web-form');
 const webInput = $<HTMLTextAreaElement>('web-input');
 function showWeb(on: boolean): void {
   webForm.hidden = !on;
+  if (on) workForm.hidden = true;
   (on ? webInput : input).focus();
 }
 $('open-app').addEventListener('click', () => showWeb(webForm.hidden === true));
@@ -182,6 +193,67 @@ webForm.addEventListener('submit', async (e) => {
   );
 });
 
+// ---------- new work: pick a folder, tell Claude what to do (SPEC 5-9) ----------
+const workForm = $<HTMLFormElement>('work-form');
+const workCwd = $<HTMLSelectElement>('work-cwd');
+const workInput = $<HTMLTextAreaElement>('work-input');
+const workStart = $<HTMLButtonElement>('work-start');
+
+function workFailed(error: string): void {
+  working = false;
+  refreshSend();
+  addMsg('err', error);
+}
+/** Folders of recent conversations, newest first. A picked one stays selected. */
+function fillFolders(sessions: TermSession[]): void {
+  const picked = workCwd.value;
+  const all = new Set([picked, ...sessions.map((s) => s.cwd)].filter(Boolean));
+  workCwd.replaceChildren(...[...all].map((c) => new Option(c, c)));
+}
+function showWork(on: boolean): void {
+  workForm.hidden = !on;
+  if (on) webForm.hidden = true;
+  (on ? workInput : input).focus();
+}
+$('work-open').addEventListener('click', () => showWork(workForm.hidden === true));
+$('work-pick').addEventListener('click', async () => {
+  const dir = await api.pickFolder();
+  if (!dir) return;
+  if (![...workCwd.options].some((o) => o.value === dir)) workCwd.add(new Option(dir, dir), 0);
+  workCwd.value = dir;
+  workInput.focus();
+});
+workInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    workForm.requestSubmit();
+  } else if (e.key === 'Escape') {
+    e.stopPropagation(); // close only this box, not the window
+    showWork(false);
+  }
+});
+workForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = workInput.value.trim();
+  if (workStart.disabled || !text) return;
+  if (!workCwd.value) return $('work-pick').click();
+  workStart.disabled = true;
+  workStart.textContent = '시작 중';
+  const r = await api.startWork(workCwd.value, text);
+  workStart.disabled = false;
+  workStart.textContent = '시작';
+  if (!r.ok) return void addMsg('err', r.error);
+  workInput.value = '';
+  showWork(false);
+  await loadTerm(r.id ?? 'auto');
+});
+api.onWorkEnd(({ id, error }) => {
+  if (id !== termId) return;
+  working = false;
+  refreshSend();
+  if (error) addMsg('err', error);
+});
+
 // ---------- name box (menu: 캐릭터 > 이름 바꾸기) ----------
 const nameForm = $<HTMLFormElement>('name-form');
 const nameInput = $<HTMLInputElement>('name-input');
@@ -210,10 +282,16 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- asking ----------
+function refreshSend(): void {
+  send.textContent = asking ? '취소' : working ? '멈추기' : '보내기';
+  send.classList.toggle('cancel', asking || working);
+  input.placeholder = isWork
+    ? '이 작업에 이어서 시킬 일 (Shift+Enter 줄바꿈)'
+    : '터미널 대화 보고 물어보기 (Shift+Enter 줄바꿈)';
+}
 function setAsking(on: boolean): void {
   asking = on;
-  send.textContent = on ? '취소' : '보내기';
-  send.classList.toggle('cancel', on);
+  refreshSend();
 }
 
 input.addEventListener('keydown', (e) => {
@@ -230,8 +308,24 @@ form.addEventListener('submit', async (e) => {
     return;
   }
   const q = input.value.trim();
+  if (working && termId) {
+    // the button stops; Enter leaves the text for when this work is done
+    if (e.submitter === send) api.stopWork(termId);
+    else if (q) {
+      input.value = '';
+      void setNext(q);
+    }
+    return;
+  }
   if (!q) return;
   input.value = '';
+  if (isWork && termId) {
+    working = true;
+    refreshSend();
+    const r = await api.sendWork(termId, q);
+    if (!r.ok) workFailed(r.error);
+    return;
+  }
   const fork = termId;
   addMsg('me mine', q);
   const waiting = addMsg('hint', fork ? '터미널 대화 내용 보고 생각 중...' : `${josa(petName, '이', '가')} 생각 중...`);

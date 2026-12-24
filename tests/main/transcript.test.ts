@@ -6,15 +6,17 @@ import {
   createReader,
   listSessions,
   parseEntry,
-  petSessionIds,
   readTail,
-  rememberPetSession,
+  rememberSession,
+  sessionIds,
   TAIL_BYTES,
 } from '../../src/main/transcript';
 
 const user = (content: unknown, extra: object = {}) => ({ type: 'user', message: { content }, ...extra });
 const asst = (content: unknown, extra: object = {}) => ({ type: 'assistant', message: { content }, ...extra });
 const texts = (e: object) => parseEntry(e).map((i) => [i.role, i.text, i.error ?? false]);
+
+import { paths } from '../../src/shared/paths';
 
 describe('parseEntry: SPEC 5-4 table', () => {
   it('ignores meta, sidechain and other types', () => {
@@ -253,9 +255,9 @@ describe('files', () => {
       expect(listSessions().map((x) => x.id)).toEqual(['theirs']);
     });
 
-    it('rememberPetSession keeps the last 200 ids', () => {
-      for (let i = 0; i < 205; i++) rememberPetSession(`id${i}`);
-      const ids = petSessionIds();
+    it('rememberSession keeps the last 200 ids', () => {
+      for (let i = 0; i < 205; i++) rememberSession(`id${i}`, paths.petSessions());
+      const ids = sessionIds(paths.petSessions());
       expect(ids.size).toBe(200);
       expect(ids.has('id0')).toBe(false);
       expect(ids.has('id204')).toBe(true);

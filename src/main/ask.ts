@@ -4,11 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { paths } from '@shared/paths';
 import type { AskResult, OpenGeneralResult } from '@shared/types';
 import { app, clipboard, shell } from 'electron';
-import { listSessions, rememberPetSession } from './transcript';
+import { listSessions, rememberSession } from './transcript';
 
-const NOT_FOUND = '"claude" 명령을 찾지 못했어요. 터미널에서 claude 가 실행되는지 확인해 주세요.';
+export const NOT_FOUND = '"claude" 명령을 찾지 못했어요. 터미널에서 claude 가 실행되는지 확인해 주세요.';
 const TIMEOUT_MS = 5 * 60_000;
 
 // ---------- pure: arguments ----------
@@ -21,7 +22,7 @@ export interface AskSessions {
   baseTs: number | null;
 }
 
-const safe = (id: string | null): id is string => typeof id === 'string' && /^[\w-]+$/.test(id);
+export const safe = (id: string | null): id is string => typeof id === 'string' && /^[\w-]+$/.test(id);
 
 /**
  * Fixed command-line arguments + working folder. Takes no question on purpose:
@@ -92,6 +93,27 @@ export function parseAskOutput(
 }
 
 // ---------- running ----------
+export const spawnClaude = (args: string[], cwd: string, env: NodeJS.ProcessEnv): ChildProcess =>
+  process.platform === 'win32'
+    ? spawn(windowsCommand(args), { cwd, shell: true, windowsHide: true, env })
+    : spawn('claude', args, { cwd, env });
+
+/** cmd's own "not found" is in the system language and code page, so it can't be matched. */
+export const claudeMissing = (code: number | null): boolean =>
+  code !== 0 && process.platform === 'win32' && spawnSync('where', ['claude']).status === 1;
+
+export function killTree(p: ChildProcess): void {
+  if (process.platform === 'win32') {
+    try {
+      execSync(`taskkill /pid ${p.pid} /T /F`, { stdio: 'ignore' });
+    } catch {
+      // already gone
+    }
+  } else {
+    p.kill('SIGTERM');
+  }
+}
+
 let sessions: AskSessions = { code: null, base: null, baseTs: null };
 let proc: (ChildProcess & { cancelled?: boolean }) | null = null;
 
@@ -105,13 +127,10 @@ export function ask(question: string, forkFrom: string | null): Promise<AskResul
   const newId = randomUUID();
   const built = buildAsk({ base }, sessions, { home: homedir(), exists: existsSync, newId });
   sessions = built.sessions;
-  if (built.args.includes(newId)) rememberPetSession(newId);
+  if (built.args.includes(newId)) rememberSession(newId, paths.petSessions());
 
   const env = { ...process.env, BIG_STAR_PET_ASK: '1' }; // our hook ignores these runs
-  const p: ChildProcess & { cancelled?: boolean } =
-    process.platform === 'win32'
-      ? spawn(windowsCommand(built.args), { cwd: built.cwd, shell: true, windowsHide: true, env })
-      : spawn('claude', built.args, { cwd: built.cwd, env });
+  const p: ChildProcess & { cancelled?: boolean } = spawnClaude(built.args, built.cwd, env);
   proc = p;
 
   return new Promise((resolve) => {
@@ -143,9 +162,8 @@ export function ask(question: string, forkFrom: string | null): Promise<AskResul
       const { result, sessionId } = parseAskOutput(out, err, code);
       if (sessionId) {
         sessions = { ...sessions, code: sessionId };
-        rememberPetSession(sessionId);
-      } else if (code !== 0 && process.platform === 'win32' && spawnSync('where', ['claude']).status === 1) {
-        // cmd's own message is in the system language and code page, so it can't be matched
+        rememberSession(sessionId, paths.petSessions());
+      } else if (claudeMissing(code)) {
         return finish({ ok: false, error: NOT_FOUND });
       }
       finish(result);
@@ -158,15 +176,7 @@ export function ask(question: string, forkFrom: string | null): Promise<AskResul
 export function cancelAsk(): void {
   if (!proc) return;
   proc.cancelled = true;
-  if (process.platform === 'win32') {
-    try {
-      execSync(`taskkill /pid ${proc.pid} /T /F`, { stdio: 'ignore' });
-    } catch {
-      // already gone
-    }
-  } else {
-    proc.kill('SIGTERM');
-  }
+  killTree(proc);
 }
 
 // ---------- Claude app / web ----------

@@ -1,14 +1,22 @@
 // IPC handlers for the pet and chat renderers.
 
 import { dismissRequest, parseAnswer } from '@shared/requests';
-import { type AskOptions, IPC, type PermissionAnswer, type PetStateName } from '@shared/types';
-import { clipboard, ipcMain } from 'electron';
+import { type AskOptions, IPC, type PermissionAnswer, type PetStateName, type WorkResult } from '@shared/types';
+import { BrowserWindow, clipboard, dialog, ipcMain } from 'electron';
 import { ask, cancelAsk, openGeneral } from './ask';
-import { closeChat, termClose, termOpen } from './chatWindow';
-import { scheduleNext } from './next';
+import { closeChat, sendToChat, termClose, termOpen } from './chatWindow';
+import { noteBusy, scheduleNext } from './next';
 import { hidePet, sendState, startDrag, stepPetScale, stopDrag } from './petWindow';
+import { sendWork, startWork, stopWork } from './work';
 
 const STATES: PetStateName[] = ['idle', 'thinking', 'working', 'done', 'waiting', 'error', 'sleep'];
+
+const workEnded = (id: string, r: WorkResult): void => {
+  sendToChat(IPC.workEnd, { id, error: r.ok ? undefined : r.error });
+  if (r.ok) return; // the Stop hook already said so
+  noteBusy({ session: id, state: 'idle' });
+  sendState({ state: 'error', message: '작업이 멈췄어요', ts: Date.now(), local: true });
+};
 
 export function registerIpc(h: {
   showMenu: () => void;
@@ -53,6 +61,19 @@ export function registerIpc(h: {
   ipcMain.handle(IPC.termOpen, (_e, id: unknown) => termOpen(typeof id === 'string' ? id : 'auto'));
   ipcMain.on(IPC.termClose, termClose);
   ipcMain.handle(IPC.nextSet, (_e, id: unknown, text: unknown) => scheduleNext(String(id ?? ''), String(text ?? '')));
+  ipcMain.handle(IPC.pickFolder, async (e) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (!w) return null;
+    const r = await dialog.showOpenDialog(w, { properties: ['openDirectory', 'createDirectory'] });
+    return r.filePaths[0] ?? null;
+  });
+  ipcMain.handle(IPC.workStart, (_e, cwd: unknown, text: unknown) =>
+    startWork(String(cwd ?? ''), String(text ?? ''), workEnded),
+  );
+  ipcMain.handle(IPC.workSend, (_e, id: unknown, text: unknown) =>
+    sendWork(String(id ?? ''), String(text ?? ''), workEnded),
+  );
+  ipcMain.on(IPC.workStop, (_e, id: unknown) => stopWork(String(id ?? '')));
   ipcMain.handle(IPC.openGeneral, (_e, q: unknown) => openGeneral(String(q ?? '')));
   ipcMain.on(IPC.copy, (_e, text: unknown) => clipboard.writeText(String(text ?? '')));
 }

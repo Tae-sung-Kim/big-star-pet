@@ -33,7 +33,9 @@ import {
   showPet,
   togglePet,
 } from './petWindow';
+import { sessionIds } from './transcript';
 import { createTray, registerShortcut } from './tray';
+import { stopAllWork } from './work';
 
 if (!app.requestSingleInstanceLock()) app.exit(); // quit() would still run whenReady below
 // Windows needs an app id to show notifications: the installer's appId (electron-builder.yml), or the binary in dev.
@@ -125,6 +127,8 @@ function startPolling(): void {
       seenIds = ids;
     }
     for (const s of takeStates()) {
+      // every turn of the pet's own work ends its session: that must not send the pet to sleep
+      if (s.event === 'SessionEnd' && sessionIds(paths.workSessions()).has(s.session)) continue;
       lastState = s;
       sendState(s as IncomingState);
       noteBusy(s);
@@ -168,7 +172,10 @@ void app.whenReady().then(() => {
   startAutoFollow();
 });
 
-app.on('before-quit', cancelAsk);
+app.on('before-quit', () => {
+  cancelAsk();
+  stopAllWork(); // nobody would be left to answer it
+});
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   removePid();
