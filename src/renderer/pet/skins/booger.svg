@@ -1,39 +1,55 @@
+<!-- cheeky: one raised brow, a fang -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
   <defs>
-    <radialGradient id="boogerGrad" cx="36%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="#D3E77A" />
-      <stop offset="55%" stop-color="#A9C84A" />
-      <stop offset="100%" stop-color="#7E9F32" />
+    <radialGradient id="boogerGrad" cx="38%" cy="28%" r="85%">
+      <stop offset="0%" stop-color="#E2F28E" />
+      <stop offset="100%" stop-color="#8FB53A" />
     </radialGradient>
   </defs>
   <g class="skin skin-booger">
     <g class="feet">
-      <ellipse cx="58" cy="155" rx="12" ry="6" fill="#7E9F32" />
-      <ellipse cx="100" cy="155" rx="12" ry="6" fill="#7E9F32" />
+      <ellipse cx="60" cy="157" rx="13" ry="7" fill="#7C9E2E" />
+      <ellipse cx="100" cy="157" rx="13" ry="7" fill="#7C9E2E" />
     </g>
-    <g class="arm arm-l"><ellipse cx="24" cy="110" rx="9" ry="13" fill="#9BBE40" /></g>
-    <g class="arm arm-r"><ellipse cx="136" cy="108" rx="9" ry="13" fill="#9BBE40" /></g>
-    <path
-      class="body jelly"
-      fill="url(#boogerGrad)"
-      d="M70 48 C88 38 104 50 116 56 C138 66 146 92 140 114 C136 134 124 154 92 156 C70 158 60 150 44 150 C24 148 16 128 20 106 C22 86 30 76 40 66 C48 58 58 54 70 48 Z"
-    />
-    <ellipse cx="54" cy="66" rx="13" ry="7" fill="#fff" opacity="0.5" transform="rotate(-28 54 66)" />
-    <circle cx="120" cy="72" r="3" fill="#fff" opacity="0.55" />
+    <g class="arm arm-l">
+      <ellipse cx="22" cy="116" rx="9" ry="12" fill="#B2D251" stroke="#7C9E2E" stroke-width="2.5" transform="rotate(20 22 116)" />
+    </g>
+    <g class="arm arm-r">
+      <ellipse cx="138" cy="116" rx="9" ry="12" fill="#B2D251" stroke="#7C9E2E" stroke-width="2.5" transform="rotate(-20 138 116)" />
+    </g>
     <g class="drip">
-      <path
-        d="M116 146 C118 156 117 164 119 172"
-        stroke="#A9C84A"
-        stroke-width="4"
-        fill="none"
-        stroke-linecap="round"
-        opacity="0.9"
-      />
-      <ellipse cx="119" cy="174" rx="4.5" ry="5.5" fill="#B7D45A" />
+      <path d="M116 146 C118 156 116 160 118 166" stroke="#A9CB48" stroke-width="7" fill="none" stroke-linecap="round" />
+      <circle cx="118" cy="170" r="5" fill="#C1DE63" stroke="#7C9E2E" stroke-width="2" />
     </g>
+    <path class="body jelly" d="M78 40 C84 36 90 42 98 50 C128 62 146 88 141 120 C137 148 116 158 82 158 C42 158 17 144 19 112 C21 82 46 66 60 56 C68 50 70 44 78 40 Z" fill="url(#boogerGrad)" stroke="#7C9E2E" stroke-width="3" />
+    <path d="M36 92 Q42 76 56 68" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.6" />
+    <circle cx="122" cy="86" r="4" fill="#fff" opacity="0.5" />
     <g class="sprout">
-      <path d="M74 48 C70 38 74 30 70 22" stroke="#4E5A2A" stroke-width="2" fill="none" stroke-linecap="round" />
-      <path d="M84 46 C86 38 82 32 86 26" stroke="#4E5A2A" stroke-width="2" fill="none" stroke-linecap="round" />
+      <path d="M80 40 C76 28 88 22 92 28 C95 34 86 36 86 30" stroke="#5B6B25" stroke-width="3" fill="none" stroke-linecap="round" />
+    </g>
+    <g class="face">
+      <ellipse cx="43" cy="112" rx="10" ry="6" fill="#F28B7D" opacity="0.55" />
+      <ellipse cx="117" cy="112" rx="10" ry="6" fill="#F28B7D" opacity="0.55" />
+      <g class="eyes eyes-open">
+        <ellipse cx="60" cy="98" rx="9.5" ry="12" fill="#3A2A20" />
+        <circle cx="63" cy="93.5" r="3.8" fill="#fff" />
+        <circle cx="56.5" cy="102.5" r="1.9" fill="#fff" opacity="0.9" />
+        <ellipse cx="100" cy="98" rx="9.5" ry="12" fill="#3A2A20" />
+        <circle cx="103" cy="93.5" r="3.8" fill="#fff" />
+        <circle cx="96.5" cy="102.5" r="1.9" fill="#fff" opacity="0.9" />
+      </g>
+      <g class="brows">
+        <path d="M50 82 Q58 80 67 85" stroke="#3A2A20" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M92 78 Q101 72 110 78" stroke="#3A2A20" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <g class="mouth m-smile">
+        <path d="M68 111 Q82 120 94 108 Q92 123 80 123 Q70 122 68 111 Z" fill="#7A2E1E" />
+        <path d="M84 115.5 L91 112 L88.5 120 Z" fill="#fff" />
+      </g>
+      <g class="mouth m-open">
+        <path d="M68 111 Q82 120 94 108 Q92 123 80 123 Q70 122 68 111 Z" fill="#7A2E1E" />
+        <path d="M84 115.5 L91 112 L88.5 120 Z" fill="#fff" />
+      </g>
     </g>
   </g>
 </svg>

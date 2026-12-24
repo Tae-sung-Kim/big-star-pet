@@ -1,35 +1,51 @@
+<!-- shy: looks away, strong blush -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
   <defs>
-    <linearGradient id="sockGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F7F4EC" />
-      <stop offset="100%" stop-color="#DCD5C3" />
-    </linearGradient>
+    <radialGradient id="sockGrad" cx="38%" cy="28%" r="85%">
+      <stop offset="0%" stop-color="#FFFEFA" />
+      <stop offset="100%" stop-color="#E6DDC8" />
+    </radialGradient>
   </defs>
   <g class="skin skin-sock">
-    <g class="arm arm-l"><ellipse cx="24" cy="100" rx="8" ry="12" fill="#ECE6D8" /></g>
-    <g class="arm arm-r"><ellipse cx="136" cy="86" rx="8" ry="12" fill="#ECE6D8" /></g>
-    <path
-      class="body"
-      fill="url(#sockGrad)"
-      stroke="#D2C9B4"
-      stroke-width="2"
-      d="M34 34 H126 V110 C140 112 154 120 155 136 C156 154 138 159 120 159 H54 C40 159 34 148 34 136 Z"
-    />
-    <rect x="34" y="34" width="92" height="20" fill="#E0E0E0" />
-    <rect x="34" y="38" width="92" height="4" fill="#E35D5B" />
-    <rect x="34" y="46" width="92" height="4" fill="#4F86C6" />
-    <path
-      d="M34 136 C34 148 40 159 54 159 H66 C62 150 60 140 62 128 C52 126 40 128 34 132 Z"
-      fill="#C9BFA8"
-      opacity="0.6"
-    />
-    <circle cx="141" cy="142" r="8" fill="#B8AE98" />
-    <ellipse cx="143" cy="143" rx="6" ry="5.5" fill="#F7C9B6" />
-    <path d="M140 140 Q143 138 146 140" stroke="#E7A68F" stroke-width="1.5" fill="none" />
-    <g class="sprout stink" stroke="#9CC56A" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.85">
-      <path d="M52 28 C46 20 58 16 52 6" />
-      <path d="M80 26 C74 16 86 12 80 2" />
-      <path d="M108 28 C102 20 114 16 108 6" />
+    <g class="arm arm-l">
+      <ellipse cx="26" cy="108" rx="9" ry="12" fill="#F5EFE1" stroke="#C9BC9E" stroke-width="2.5" transform="rotate(20 26 108)" />
+    </g>
+    <g class="arm arm-r">
+      <ellipse cx="132" cy="108" rx="9" ry="12" fill="#F5EFE1" stroke="#C9BC9E" stroke-width="2.5" transform="rotate(-20 132 108)" />
+    </g>
+    <path class="body" d="M34 44 H124 V104 C142 107 154 118 154 136 C154 153 141 159 122 159 H62 C42 159 34 148 34 132 Z" fill="url(#sockGrad)" stroke="#C9BC9E" stroke-width="3" />
+    <path d="M30 40 Q30 34 36 34 H122 Q128 34 128 40 V58 Q128 64 122 64 H36 Q30 64 30 58 Z" fill="#FFF" stroke="#C9BC9E" stroke-width="3" />
+    <path d="M31.5 43 H126.5" stroke="#EE7470" stroke-width="6" />
+    <path d="M31.5 54 H126.5" stroke="#6BA0DC" stroke-width="6" />
+    <circle cx="141" cy="136" r="10" fill="#FBD0BE" stroke="#C9BC9E" stroke-width="2.5" stroke-dasharray="4 2" />
+    <path d="M138 132 Q142 129 146 132" stroke="#E59E86" stroke-width="2" fill="none" />
+    <rect x="40" y="135" width="16" height="14" rx="3" fill="#F6C85F" stroke="#B98A2B" stroke-width="2" stroke-dasharray="3 2.5" transform="rotate(-10 48 142)" />
+    <g class="sprout stink" stroke="#A8D075" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.85">
+      <path d="M62 26 C56 19 68 15 62 6" />
+      <path d="M96 26 C90 19 102 15 96 6" />
+    </g>
+    <g class="face">
+      <ellipse cx="45" cy="113" rx="10" ry="6" fill="#FF8080" opacity="0.6" />
+      <ellipse cx="114" cy="113" rx="10" ry="6" fill="#FF8080" opacity="0.6" />
+      <path d="M41 115 l3 -4 M46 115 l3 -4 M110 115 l3 -4 M115 115 l3 -4" stroke="#E05858" stroke-width="1.8" stroke-linecap="round" />
+      <g class="eyes eyes-open">
+        <ellipse cx="60" cy="98" rx="9.5" ry="12" fill="#3A2A20" />
+        <circle cx="59" cy="93.5" r="3.8" fill="#fff" />
+        <circle cx="52.5" cy="102.5" r="1.9" fill="#fff" opacity="0.9" />
+        <ellipse cx="100" cy="98" rx="9.5" ry="12" fill="#3A2A20" />
+        <circle cx="99" cy="93.5" r="3.8" fill="#fff" />
+        <circle cx="92.5" cy="102.5" r="1.9" fill="#fff" opacity="0.9" />
+      </g>
+      <g class="brows">
+        <path d="M50 82 Q55 77 62 77" stroke="#3A2A20" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M110 82 Q105 77 98 77" stroke="#3A2A20" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <g class="mouth m-smile">
+        <path d="M72 114 Q75 110 79 114 Q83 118 87 114" stroke="#3A2A20" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <g class="mouth m-open">
+        <path d="M73 113 Q77 110 80 112 Q84 114 87 111 Q87 121 80 121 Q74 121 73 113 Z" fill="#7A2E1E" />
+      </g>
     </g>
   </g>
 </svg>

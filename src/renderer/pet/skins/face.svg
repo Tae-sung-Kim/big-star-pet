@@ -1,34 +1,25 @@
-<!-- Shared by every skin: face, per-state props, season hats, reaction props, sweat, sparkles. -->
+<!-- Shared by every skin (each skin draws its own cheeks, brows, open eyes, smile and open mouth): other faces, per-state props, season hats, reaction props, sweat, sparkles. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
   <g class="face">
-    <ellipse class="cheek" cx="47" cy="104" rx="9" ry="5.5" fill="#FF8A80" opacity="0.55" />
-    <ellipse class="cheek" cx="113" cy="104" rx="9" ry="5.5" fill="#FF8A80" opacity="0.55" />
-
-    <g class="eyes eyes-open">
-      <g class="eye"><ellipse cx="62" cy="90" rx="7.5" ry="10" fill="#2B2118" /><circle cx="64.8" cy="86" r="2.8" fill="#fff" /></g>
-      <g class="eye"><ellipse cx="98" cy="90" rx="7.5" ry="10" fill="#2B2118" /><circle cx="100.8" cy="86" r="2.8" fill="#fff" /></g>
+    <g class="eyes eyes-happy" stroke="#3A2A20" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <path d="M51 101 Q60 88 69 101" />
+      <path d="M91 101 Q100 88 109 101" />
     </g>
-    <g class="eyes eyes-happy" stroke="#2B2118" stroke-width="3.5" fill="none" stroke-linecap="round">
-      <path d="M54 93 Q62 82 70 93" />
-      <path d="M90 93 Q98 82 106 93" />
+    <g class="eyes eyes-closed" stroke="#3A2A20" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <path d="M51 97 Q60 105 69 97" />
+      <path d="M91 97 Q100 105 109 97" />
     </g>
-    <g class="eyes eyes-closed" stroke="#2B2118" stroke-width="3.5" fill="none" stroke-linecap="round">
-      <path d="M54 89 Q62 96 70 89" />
-      <path d="M90 89 Q98 96 106 89" />
-    </g>
-    <g class="eyes eyes-x" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round">
-      <path d="M56 84 L68 96 M68 84 L56 96" />
-      <path d="M92 84 L104 96 M104 84 L92 96" />
+    <g class="eyes eyes-x" stroke="#3A2A20" stroke-width="3.5" stroke-linecap="round">
+      <path d="M53 91 L67 105 M67 91 L53 105" />
+      <path d="M93 91 L107 105 M107 91 L93 105" />
     </g>
 
-    <path class="mouth m-smile" d="M72 106 Q80 114 88 106" stroke="#2B2118" stroke-width="3" fill="none" stroke-linecap="round" />
-    <path class="mouth m-open" d="M71 105 Q80 106 89 105 Q88 118 80 118 Q72 118 71 105 Z" fill="#7A2E1E" />
-    <ellipse class="mouth m-o" cx="80" cy="110" rx="4.5" ry="5.5" fill="#7A2E1E" />
-    <path class="mouth m-flat" d="M74 109 L86 109" stroke="#2B2118" stroke-width="3" stroke-linecap="round" />
+    <ellipse class="mouth m-o" cx="80" cy="115" rx="4.5" ry="5.5" fill="#7A2E1E" />
+    <path class="mouth m-flat" d="M74 114 L86 114" stroke="#3A2A20" stroke-width="3" stroke-linecap="round" />
     <path
       class="mouth m-wavy"
-      d="M70 110 Q74 106 78 110 Q82 114 86 110 Q88 108 90 110"
-      stroke="#2B2118"
+      d="M70 114 Q74 110 78 114 Q82 118 86 114 Q88 112 90 114"
+      stroke="#3A2A20"
       stroke-width="3"
       fill="none"
       stroke-linecap="round"
@@ -36,23 +27,25 @@
   </g>
 
   <!-- funny props (one per state) -->
-  <g class="fx fx-headband">
+  <!-- headband and hats: 0,0 is where they touch the head; pet.css puts them on each character -->
+  <g class="fx fx-headband" stroke="#A62222" stroke-width="2" stroke-linejoin="round">
     <g class="tails">
-      <path d="M130 63 L152 54 L147 66 Z" fill="#E53935" />
-      <path d="M130 68 L153 76 L144 80 Z" fill="#C62828" />
+      <path d="M57 0 L80 -11 L76 1 L84 5 L60 7 Z" fill="#F0605A" />
+      <path d="M57 3 L77 13 L68 15 L69 23 L55 9 Z" fill="#D63C3C" />
     </g>
-    <rect x="24" y="59" width="112" height="12" rx="6" fill="#E53935" />
-    <text x="80" y="68.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">야근 모드</text>
+    <path d="M-59 -7 Q0 3 59 -7 V6 Q0 16 -59 6 Z" fill="#F0605A" />
+    <circle cx="58" cy="0" r="5.5" fill="#F0605A" />
+    <text x="0" y="9.5" font-size="10.5" font-weight="900" text-anchor="middle" fill="#fff" stroke="none" font-family="sans-serif">야근 모드</text>
   </g>
   <g class="fx fx-shades">
-    <path d="M44 86 L116 86" stroke="#111" stroke-width="3" stroke-linecap="round" />
-    <rect x="49" y="82" width="26" height="15" rx="6" fill="#111" />
-    <rect x="85" y="82" width="26" height="15" rx="6" fill="#111" />
-    <path d="M54 86 L60 86 M90 86 L96 86" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+    <path d="M36 92 L124 92" stroke="#111" stroke-width="3" stroke-linecap="round" />
+    <rect x="44" y="87" width="32" height="20" rx="8" fill="#111" />
+    <rect x="84" y="87" width="32" height="20" rx="8" fill="#111" />
+    <path d="M50 92 L57 92 M90 92 L97 92" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
   </g>
   <g class="fx fx-snot">
-    <circle cx="90" cy="104" r="7" fill="#C9ECFF" stroke="#8FD0FF" stroke-width="1.5" opacity="0.9" />
-    <circle cx="88" cy="101" r="2" fill="#fff" />
+    <circle cx="90" cy="110" r="7" fill="#C9ECFF" stroke="#8FD0FF" stroke-width="1.5" opacity="0.9" />
+    <circle cx="88" cy="107" r="2" fill="#fff" />
   </g>
   <g class="fx fx-gear">
     <circle cx="132" cy="38" r="10" fill="none" stroke="#9AA3B2" stroke-width="5" stroke-dasharray="4 3.85" />
@@ -61,22 +54,31 @@
   </g>
 
   <!-- season costumes (one at a time, by date) -->
-  <g class="season-hat hat-santa" transform="rotate(-8 80 52)">
-    <path d="M50 50 C56 24 90 8 116 22 C125 27 128 35 123 42 C113 36 105 41 108 50 Z" fill="#E53935" />
-    <path d="M58 44 C66 26 88 18 104 22" stroke="#fff" stroke-width="3" opacity="0.25" fill="none" stroke-linecap="round" />
-    <rect x="42" y="44" width="76" height="13" rx="6.5" fill="#FAFAFA" />
-    <circle cx="125" cy="42" r="7.5" fill="#FAFAFA" />
+  <g class="season-hat hat-santa" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-31 -4 C-30 -34 -6 -50 18 -45 C38 -41 47 -26 45 -10 C38 -21 30 -25 23 -24 C28 -18 31 -11 31 -4 Z" fill="#F0605A" stroke="#A62222" stroke-width="2.5" />
+    <path d="M-20 -18 C-15 -31 -4 -38 8 -39" stroke="#fff" stroke-width="4" opacity="0.35" fill="none" />
+    <path d="M23 -24 C17 -28 10 -29 5 -28" stroke="#A62222" stroke-width="2" fill="none" />
+    <circle class="pom" cx="45" cy="-7" r="8" fill="#fff" stroke="#CFC6BC" stroke-width="2" />
+    <path d="M-33 6 C-42 6 -43 -6 -34 -7 C-32 -13 -22 -13 -19 -9 C-15 -14 -5 -14 -2 -9 C2 -14 12 -14 15 -9 C19 -13 31 -13 33 -7 C43 -6 42 6 33 6 C29 10 20 10 17 7 C13 11 3 11 0 7 C-4 11 -14 11 -17 7 C-21 10 -29 10 -33 6 Z" fill="#fff" stroke="#CFC6BC" stroke-width="2" />
+    <path d="M-20 -9 C-30 -9 -31 -18 -27 -21 C-19 -21 -16 -14 -20 -9 Z M-18 -9 C-19 -19 -11 -23 -6 -21 C-5 -13 -10 -8 -18 -9 Z" fill="#6DBB72" stroke="#3E8246" stroke-width="1.8" />
+    <circle cx="-19" cy="-8" r="3.6" fill="#F0605A" stroke="#A62222" stroke-width="1.5" />
   </g>
-  <g class="season-hat hat-party" transform="rotate(10 80 52)">
-    <path d="M62 52 L82 12 L100 52 Z" fill="#6C8CFF" />
-    <path d="M68 40 L94 40 M73 30 L90 30 M77 21 L86 21" stroke="#FFD54F" stroke-width="4" />
-    <circle cx="82" cy="11" r="5.5" fill="#FF6F91" />
-    <ellipse cx="81" cy="52" rx="22" ry="4" fill="#4A63D6" />
+  <g class="season-hat hat-party" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-23 0 Q-12 -26 0 -46 Q12 -26 23 0 Q0 9 -23 0 Z" fill="#8FA8FF" stroke="#4A63C8" stroke-width="2.5" />
+    <path d="M-16.5 -14 Q0 -8 16.5 -14 L20.5 -5 Q0 2 -20.5 -5 Z" fill="#FFD86B" />
+    <circle cx="-3" cy="-21" r="3.2" fill="#FF8FAE" />
+    <circle cx="6" cy="-28" r="2.6" fill="#fff" />
+    <circle cx="-2" cy="-34" r="2" fill="#FFD86B" />
+    <path d="M-25 1 C-22 -4 -18 -4 -15 1 C-12 -3 -8 -3 -5 2 C-2 -2 2 -2 5 2 C8 -3 12 -3 15 1 C18 -4 22 -4 25 1 C21 8 -21 8 -25 1 Z" fill="#FF8FAE" stroke="#C9557A" stroke-width="2" />
+    <path class="pom" d="M0 -60 L3.6 -52 L12 -51 L6 -45 L7.5 -37 L0 -41 L-7.5 -37 L-6 -45 L-12 -51 L-3.6 -52 Z" fill="#FFD86B" stroke="#D19A1E" stroke-width="2" />
   </g>
-  <g class="season-hat hat-witch" transform="rotate(-10 80 52)">
-    <ellipse cx="80" cy="50" rx="42" ry="8" fill="#3B2A55" />
-    <path d="M60 48 C66 30 76 18 92 8 C90 20 96 34 102 48 Z" fill="#4E3A70" />
-    <rect x="62" y="40" width="38" height="7" fill="#FF9800" />
+  <g class="season-hat hat-witch" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-47 0 C-38 -11 38 -11 47 0 C40 11 -40 11 -47 0 Z" fill="#6B4E9B" stroke="#3B2A5C" stroke-width="2.5" />
+    <path d="M-25 -4 C-22 -24 -12 -38 2 -47 C10 -52 22 -50 28 -41 C20 -42 15 -39 15 -34 C20 -25 24 -14 25 -4 Q0 4 -25 -4 Z" fill="#8162B8" stroke="#3B2A5C" stroke-width="2.5" />
+    <path d="M-14 -22 C-10 -30 -5 -35 1 -39" stroke="#fff" stroke-width="4" opacity="0.3" fill="none" />
+    <path d="M-26 -5 L-23 -15 Q0 -8 22.5 -15 L25.5 -5 Q0 3 -26 -5 Z" fill="#FFA63D" stroke="#3B2A5C" stroke-width="2" />
+    <rect x="-7" y="-14" width="14" height="13" rx="3" fill="none" stroke="#FFE28A" stroke-width="3.5" />
+    <path d="M11 -26 l1.6 3.4 3.6 0.5 -2.6 2.5 0.6 3.6 -3.2 -1.7 -3.2 1.7 0.6 -3.6 -2.6 -2.5 3.6 -0.5 z" fill="#FFE28A" />
   </g>
 
   <!-- reaction props -->

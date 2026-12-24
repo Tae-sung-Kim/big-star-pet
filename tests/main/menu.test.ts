@@ -60,6 +60,9 @@ describe('buildMenuTemplate', () => {
       '크기: 보통',
       '크기: 크게',
       '─',
+      '시즌 코스튬 (산타 모자 등)',
+      '웃긴 소품 (야근 머리띠, 선글라스…)',
+      '─',
       '이름 바꾸기…',
     ]);
     expect(labels(sub(build(), '설정'))).toEqual([
@@ -69,9 +72,7 @@ describe('buildMenuTemplate', () => {
       '끝나거나 허락 필요하면 알림 (소리)',
       '숨겨도 확인 필요하면 나타나기',
       '─',
-      '웃긴 소품 (야근 머리띠, 선글라스…)',
       '커밋·테스트 리액션',
-      '시즌 코스튬 (산타 모자 등)',
       '심심할 때 혼잣말',
       '─',
       '항상 위에 표시',
@@ -81,12 +82,16 @@ describe('buildMenuTemplate', () => {
 
   it('checks the current character and size', () => {
     const chars = sub(build({ character: 'poop', petScale: 1 }), '캐릭터');
-    expect(chars.filter((i) => i.checked).map((i) => i.label)).toEqual(['뿌직이 (똥)', '크기: 크게']);
-    expect(sub(build({ petScale: 0.62 }), '캐릭터').filter((i) => i.checked)).toHaveLength(0 + 1); // only character
+    expect(chars.filter((i) => i.type === 'radio' && i.checked).map((i) => i.label)).toEqual([
+      '뿌직이 (똥)',
+      '크기: 크게',
+    ]);
+    expect(sub(build({ petScale: 0.62 }), '캐릭터').filter((i) => i.type === 'radio' && i.checked)).toHaveLength(1); // only character
   });
 
   it('reflects option checkboxes', () => {
-    const s = sub(build({ notify: false, fun: false, alwaysOnTop: false }), '설정');
+    const t = build({ notify: false, fun: false, alwaysOnTop: false });
+    const s = [...sub(t, '캐릭터'), ...sub(t, '설정')];
     const checked = Object.fromEntries(s.filter((i) => i.type === 'checkbox').map((i) => [i.label, i.checked]));
     expect(checked).toEqual({
       'Claude Code 연결 (hooks 설치)': false,

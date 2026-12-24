@@ -382,10 +382,10 @@ body {
   animation: sway 3s ease-in-out infinite;
 }
 .arm-l {
-  transform-origin: right center;
+  transform-origin: right top; /* the shoulder: raised arms must come out from behind the body */
 }
 .arm-r {
-  transform-origin: left center;
+  transform-origin: left top;
 }
 .shadow {
   fill: rgba(0, 0, 0, 0.18);
@@ -605,21 +605,9 @@ body {
 .char-sock .skin-sock {
   display: inline;
 }
-.char-tofu .cheek {
-  opacity: 0.45;
-}
-.char-potato .cheek {
-  opacity: 0.35;
-}
-.char-booger .cheek {
-  fill: #e88b8b;
-  opacity: 0.4;
-}
-.char-poop .cheek {
-  opacity: 0.3;
-}
-.char-sock .cheek {
-  opacity: 0.5;
+/* rotate(angle x y) in the drawings means viewBox coordinates, not the shape's own box */
+#momo .skin [transform] {
+  transform-box: view-box;
 }
 .acc-steam {
   animation: steam 2.6s ease-in-out infinite !important;
@@ -640,7 +628,7 @@ body {
 }
 .drip {
   transform-origin: 117px 146px;
-  transform-box: view-box;
+  transform-box: view-box !important;
   animation: drip-stretch 2.6s ease-in-out infinite;
 }
 .fly {
@@ -702,22 +690,48 @@ body {
 }
 .season-on .skin-tofu .sprout,
 .season-on .skin-potato .sprout,
-.season-on .skin-booger .sprout {
+.season-on .skin-booger .sprout,
+.season-on .skin-poop .crown {
   display: none;
 }
-.char-sock .season-hat {
-  transform: translateY(-16px) rotate(-8deg);
-}
-.char-poop .season-hat {
-  transform: translate(4px, -6px) scale(0.8);
-  transform-origin: 80px 52px;
+/* where hats and the headband sit on each head */
+#momo .season-hat,
+#momo .fx-headband {
   transform-box: view-box;
+  transform-origin: 0 0;
 }
-.char-booger .season-hat,
-.char-potato .season-hat {
-  transform: translateY(-4px) rotate(-8deg);
+#momo .season-hat {
+  transform: var(--hat);
 }
-.hat-santa circle {
+#momo .fx-headband {
+  transform: var(--band);
+}
+.char-tofu {
+  --hat: translate(66px, 51px) rotate(-10deg);
+  --band: translate(80px, 66px);
+}
+.char-potato {
+  --hat: translate(74px, 52px) rotate(-9deg) scale(1.02);
+  --band: translate(80px, 67px) scale(0.9);
+}
+/* on the rim, so the coffee and its steam stay visible */
+.char-mug {
+  --hat: translate(38px, 50px) rotate(-20deg) scale(0.8);
+  --band: translate(80px, 68px);
+}
+.char-booger {
+  --hat: translate(82px, 57px) rotate(-6deg) scale(0.88);
+  --band: translate(85px, 67px) scale(0.68);
+}
+.char-poop {
+  --hat: translate(79px, 60px) rotate(-6deg) scale(0.72);
+  --band: translate(80px, 73px) scale(0.68);
+}
+.char-sock {
+  --hat: translate(68px, 37px) rotate(-8deg) scale(0.82);
+  --band: translate(79px, 70px) scale(0.78);
+}
+.pom {
   animation: pompom 1.8s ease-in-out infinite;
   transform-origin: center;
 }

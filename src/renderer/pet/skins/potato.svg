@@ -1,34 +1,58 @@
+<!-- laid-back: half-closed eyes -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
   <defs>
-    <radialGradient id="potatoGrad" cx="38%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="#E2B57E" />
-      <stop offset="65%" stop-color="#C9975B" />
-      <stop offset="100%" stop-color="#AE7C43" />
+    <radialGradient id="potatoGrad" cx="38%" cy="28%" r="85%">
+      <stop offset="0%" stop-color="#EBC08B" />
+      <stop offset="100%" stop-color="#BC8549" />
     </radialGradient>
+    <clipPath id="potatoLids">
+      <path d="M46 97 Q60 91 74 96 V114 H46 Z M114 97 Q100 91 86 96 V114 H114 Z" />
+    </clipPath>
   </defs>
   <g class="skin skin-potato">
     <g class="feet">
-      <ellipse cx="60" cy="155" rx="12" ry="6.5" fill="#9C6B37" />
-      <ellipse cx="100" cy="155" rx="12" ry="6.5" fill="#9C6B37" />
+      <ellipse cx="60" cy="157" rx="13" ry="7" fill="#96652F" />
+      <ellipse cx="100" cy="157" rx="13" ry="7" fill="#96652F" />
     </g>
-    <g class="arm arm-l"><ellipse cx="24" cy="108" rx="9" ry="13" fill="#BE8A50" /></g>
-    <g class="arm arm-r"><ellipse cx="136" cy="110" rx="9" ry="13" fill="#BE8A50" /></g>
-    <path
-      class="body"
-      fill="url(#potatoGrad)"
-      d="M76 46 C112 40 141 66 142 100 C144 136 118 158 82 156 C44 154 16 138 18 104 C20 72 44 50 76 46 Z"
-    />
-    <g fill="#A06E3A" opacity="0.55">
-      <ellipse cx="40" cy="78" rx="3.2" ry="2.4" />
-      <ellipse cx="124" cy="122" rx="2.8" ry="2" />
-      <ellipse cx="50" cy="138" rx="2.4" ry="1.8" />
-      <ellipse cx="118" cy="70" rx="2.2" ry="1.7" />
-      <ellipse cx="30" cy="112" rx="2" ry="1.5" />
+    <g class="arm arm-l">
+      <ellipse cx="22" cy="116" rx="9" ry="12" fill="#CF9B5F" stroke="#9C6B37" stroke-width="2.5" transform="rotate(20 22 116)" />
     </g>
-    <ellipse cx="56" cy="62" rx="12" ry="6" fill="#fff" opacity="0.25" transform="rotate(-25 56 62)" />
+    <g class="arm arm-r">
+      <ellipse cx="138" cy="116" rx="9" ry="12" fill="#CF9B5F" stroke="#9C6B37" stroke-width="2.5" transform="rotate(-20 138 116)" />
+    </g>
+    <path class="body" d="M72 48 C104 40 132 58 140 92 C148 130 128 158 84 158 C40 158 14 138 19 100 C22 72 44 54 72 48 Z" fill="url(#potatoGrad)" stroke="#9C6B37" stroke-width="3" />
+    <ellipse cx="52" cy="68" rx="13" ry="6" fill="#fff" opacity="0.3" transform="rotate(-32 52 68)" />
+    <g fill="#9C6B37" opacity="0.55">
+      <ellipse cx="117" cy="72" rx="3.5" ry="2.5" />
+      <ellipse cx="36" cy="132" rx="3.5" ry="2.5" />
+      <ellipse cx="122" cy="136" rx="3" ry="2.2" />
+    </g>
     <g class="sprout">
-      <path d="M84 47 C84 40 86 35 90 31" stroke="#86BE4C" stroke-width="3" fill="none" stroke-linecap="round" />
-      <ellipse cx="94" cy="29" rx="7" ry="3.8" fill="#A0D468" transform="rotate(-20 94 29)" />
+      <path d="M80 48 C80 40 81 35 83 30" stroke="#6FA83B" stroke-width="4" fill="none" stroke-linecap="round" />
+      <path d="M83 31 C74 20 62 22 59 28 C66 36 76 36 83 31 Z" fill="#9BD15C" stroke="#6FA83B" stroke-width="2" />
+      <path d="M83 31 C88 17 102 16 108 22 C103 33 92 36 83 31 Z" fill="#B3E077" stroke="#6FA83B" stroke-width="2" />
+    </g>
+    <g class="face">
+      <ellipse cx="43" cy="111" rx="10" ry="6" fill="#F2795F" opacity="0.45" />
+      <ellipse cx="117" cy="111" rx="10" ry="6" fill="#F2795F" opacity="0.45" />
+      <g class="eyes eyes-open">
+        <g clip-path="url(#potatoLids)">
+          <ellipse cx="60" cy="98" rx="9.5" ry="12" fill="#3A2A20" />
+          <circle cx="63" cy="98" r="3" fill="#fff" />
+          <circle cx="56.5" cy="102.5" r="1.9" fill="#fff" opacity="0.9" />
+          <ellipse cx="100" cy="98" rx="9.5" ry="12" fill="#3A2A20" />
+          <circle cx="103" cy="98" r="3" fill="#fff" />
+          <circle cx="96.5" cy="102.5" r="1.9" fill="#fff" opacity="0.9" />
+        </g>
+        <path d="M49 96 Q60 91 71 95" stroke="#3A2A20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M111 96 Q100 91 89 95" stroke="#3A2A20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <g class="mouth m-smile">
+        <path d="M74 113 Q81 117 88 111" stroke="#3A2A20" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <g class="mouth m-open">
+        <path d="M72 111 Q81 108 89 110 Q88 119 80 119 Q73 119 72 111 Z" fill="#7A2E1E" />
+      </g>
     </g>
   </g>
 </svg>
