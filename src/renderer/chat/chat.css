@@ -280,10 +280,75 @@ body {
   border-top: none;
   border-bottom: 1px solid var(--line);
 }
+.chat-tools button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#changes {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+#changes[hidden],
+#term-log[hidden] {
+  display: none;
+}
+#changes .note {
+  margin-bottom: 8px;
+  color: #666;
+}
+#changes details {
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+#changes summary {
+  padding: 6px 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#changes .plus {
+  color: #1a7f37;
+}
+#changes .minus {
+  color: #c62828;
+}
+#changes pre {
+  max-height: 320px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  font:
+    11.5px / 1.5 Consolas,
+    Menlo,
+    monospace;
+}
+#changes pre span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  min-height: 1.5em;
+  padding: 0 8px;
+  white-space: pre;
+}
+#changes .add {
+  background: #e6ffec;
+}
+#changes .del {
+  background: #ffebe9;
+}
+#changes .hunk {
+  background: #eef5ff;
+  color: #57606a;
+}
 #work-form {
   flex-wrap: wrap;
 }
 #work-folder {
+  min-width: 0; /* a long path must not push the button out */
   display: flex;
   flex: 1 0 100%;
   gap: 6px;

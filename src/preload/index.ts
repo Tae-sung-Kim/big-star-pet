@@ -47,6 +47,8 @@ const api: PetApi = {
   sendWork: (id, text) => ipcRenderer.invoke(IPC.workSend, id, text),
   stopWork: send(IPC.workStop),
   onWorkEnd: on(IPC.workEnd),
+  changes: (id) => ipcRenderer.invoke(IPC.changes, id),
+  fileDiff: (id, path) => ipcRenderer.invoke(IPC.fileDiff, id, path),
   openGeneral: (q) => ipcRenderer.invoke(IPC.openGeneral, q),
   copy: send(IPC.copy),
 };

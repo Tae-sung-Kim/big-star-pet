@@ -18,6 +18,7 @@
       </div>
       <div class="chat-tools">
         <button type="button" id="work-open" title="폴더를 골라 Claude에게 새 작업 시키기">새 작업</button>
+        <button type="button" id="changes-open" title="마지막 커밋 뒤에 바뀐 파일 보기" aria-expanded="false" disabled>변경 내용</button>
         <button type="button" id="open-app" title="Claude 웹(앱)에서 새 채팅으로 질문하기">브라우저로 ↗</button>
       </div>
       <form id="work-form" class="top-form" hidden>
@@ -37,6 +38,7 @@
         <button type="submit">열기</button>
       </form>
       <div id="term-log"></div>
+      <div id="changes" hidden></div>
       <div id="next-bar" hidden>
         <span id="next-text"></span>
         <button type="button" id="next-cancel">취소</button>

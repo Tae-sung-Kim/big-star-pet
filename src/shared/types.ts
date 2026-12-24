@@ -123,6 +123,8 @@ export const IPC = {
   workSend: 'work-send',
   workStop: 'work-stop',
   workEnd: 'work-end',
+  changes: 'changes',
+  fileDiff: 'file-diff',
   termClose: 'term-close',
   resetAll: 'reset-all',
   petState: 'pet-state',
@@ -153,6 +155,19 @@ export interface TermSession {
 }
 
 export type WorkResult = { ok: true; id?: string } | { ok: false; error: string };
+export interface ChangedFile {
+  path: string;
+  kind: 'new' | 'changed' | 'deleted';
+  untracked: boolean;
+  added: number;
+  deleted: number;
+}
+export interface Changes {
+  files: ChangedFile[];
+  /** files left out of the list */
+  more: number;
+  error?: string;
+}
 export interface WorkEnd {
   id: string;
   error?: string;
@@ -219,6 +234,9 @@ export interface PetApi {
   sendWork(id: string, text: string): Promise<WorkResult>;
   stopWork(id: string): void;
   onWorkEnd(cb: (w: WorkEnd) => void): void;
+  /** uncommitted changes in a conversation's folder */
+  changes(id: string): Promise<Changes>;
+  fileDiff(id: string, path: string): Promise<string>;
   openGeneral(question: string): Promise<OpenGeneralResult>;
   copy(text: string): void;
 }

@@ -1,6 +1,14 @@
 // Chat window: watch the terminal Claude Code conversation + ask in its context.
-import { CHARACTER_IDS, CHARACTER_NAMES, type NextInfo, type TermSession, type TranscriptItem } from '@shared/types';
+import {
+  CHARACTER_IDS,
+  CHARACTER_NAMES,
+  type ChangedFile,
+  type NextInfo,
+  type TermSession,
+  type TranscriptItem,
+} from '@shared/types';
 import { josa } from '../josa';
+import { diffLines } from './diff';
 import { renderMarkdown } from './markdown';
 
 const api = window.petApi;
@@ -114,6 +122,7 @@ async function loadTerm(sel: string): Promise<void> {
   working = !!r.running;
   refreshSend();
   fillFolders(r.sessions);
+  void refreshChanges();
   showNext(r.next);
   if (!r.session) termHint(HINT.noTerm);
   if (r.truncated) termHint(HINT.truncated);
@@ -245,13 +254,78 @@ workForm.addEventListener('submit', async (e) => {
   if (!r.ok) return void addMsg('err', r.error);
   workInput.value = '';
   showWork(false);
+  showChanges(false);
   await loadTerm(r.id ?? 'auto');
 });
 api.onWorkEnd(({ id, error }) => {
   if (id !== termId) return;
   working = false;
   refreshSend();
+  void refreshChanges();
   if (error) addMsg('err', error);
+});
+
+// ---------- changed files in the conversation's folder (SPEC 5-10) ----------
+const changesBtn = $<HTMLButtonElement>('changes-open');
+const changesBox = $('changes');
+const KIND = { new: '새 파일', changed: '수정', deleted: '삭제' };
+
+function changedFile(id: string, f: ChangedFile): HTMLElement {
+  const box = document.createElement('details');
+  const head = document.createElement('summary');
+  head.textContent = `${KIND[f.kind]} · ${f.path} `;
+  for (const [n, sign, cls] of [
+    [f.added, '+', 'plus'],
+    [f.deleted, '-', 'minus'],
+  ] as const) {
+    if (!n) continue;
+    const count = document.createElement('span');
+    count.className = cls;
+    count.textContent = `${sign}${n} `;
+    head.append(count);
+  }
+  const body = document.createElement('pre');
+  box.append(head, body);
+  box.addEventListener('toggle', async () => {
+    if (!box.open || body.childElementCount) return;
+    const lines = diffLines(await api.fileDiff(id, f.path));
+    const shown = lines.length ? lines : [{ kind: 'hunk', text: '보여 드릴 내용이 없어요' }];
+    body.replaceChildren(
+      ...shown.map((l) => {
+        const row = document.createElement('span');
+        row.className = l.kind;
+        row.textContent = l.text;
+        return row;
+      }),
+    );
+  });
+  return box;
+}
+
+function showChanges(on: boolean): void {
+  changesBox.hidden = !on;
+  termLog.hidden = on;
+  changesBtn.setAttribute('aria-expanded', String(on));
+  if (!on) termLog.scrollTop = termLog.scrollHeight;
+}
+async function refreshChanges(): Promise<void> {
+  const id = termId;
+  changesBtn.disabled = !id;
+  if (!id) return showChanges(false);
+  const c = await api.changes(id);
+  if (id !== termId) return; // another conversation was opened meanwhile
+  const n = c.files.length + c.more;
+  changesBtn.textContent = n ? `변경 내용 ${n}` : '변경 내용';
+  const note = document.createElement('div');
+  note.className = 'note';
+  note.textContent = c.error ?? (n ? '마지막 커밋 뒤에 바뀐 파일이에요. 눌러서 펼쳐 보세요.' : '바뀐 파일이 없어요');
+  if (c.more) note.textContent += ` (외 ${c.more}개는 생략)`;
+  changesBox.replaceChildren(note, ...c.files.map((f) => changedFile(id, f)));
+}
+changesBtn.addEventListener('click', () => {
+  const on = changesBox.hidden === true;
+  showChanges(on);
+  if (on) void refreshChanges();
 });
 
 // ---------- name box (menu: 캐릭터 > 이름 바꾸기) ----------
@@ -319,6 +393,7 @@ form.addEventListener('submit', async (e) => {
   }
   if (!q) return;
   input.value = '';
+  showChanges(false);
   if (isWork && termId) {
     working = true;
     refreshSend();

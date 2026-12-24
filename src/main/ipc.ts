@@ -4,17 +4,22 @@ import { dismissRequest, parseAnswer } from '@shared/requests';
 import { type AskOptions, IPC, type PermissionAnswer, type PetStateName, type WorkResult } from '@shared/types';
 import { BrowserWindow, clipboard, dialog, ipcMain } from 'electron';
 import { ask, cancelAsk, openGeneral } from './ask';
+import { fileDiff, listChanges } from './changes';
 import { closeChat, sendToChat, termClose, termOpen } from './chatWindow';
-import { noteBusy, scheduleNext } from './next';
+import { nextInfo, noteBusy, scheduleNext } from './next';
 import { hidePet, sendState, startDrag, stepPetScale, stopDrag } from './petWindow';
+import { listSessions } from './transcript';
 import { sendWork, startWork, stopWork } from './work';
 
 const STATES: PetStateName[] = ['idle', 'thinking', 'working', 'done', 'waiting', 'error', 'sleep'];
+
+const cwdOf = (id: unknown): string => listSessions().find((s) => s.id === id)?.cwd ?? '';
 
 const workEnded = (id: string, r: WorkResult): void => {
   sendToChat(IPC.workEnd, { id, error: r.ok ? undefined : r.error });
   if (r.ok) return; // the Stop hook already said so
   noteBusy({ session: id, state: 'idle' });
+  sendToChat(IPC.next, nextInfo(id));
   sendState({ state: 'error', message: '작업이 멈췄어요', ts: Date.now(), local: true });
 };
 
@@ -74,6 +79,14 @@ export function registerIpc(h: {
     sendWork(String(id ?? ''), String(text ?? ''), workEnded),
   );
   ipcMain.on(IPC.workStop, (_e, id: unknown) => stopWork(String(id ?? '')));
+  ipcMain.handle(IPC.changes, (_e, id: unknown) => {
+    const cwd = cwdOf(id);
+    return cwd ? listChanges(cwd) : { files: [], more: 0, error: '이 대화의 폴더를 몰라요' };
+  });
+  ipcMain.handle(IPC.fileDiff, (_e, id: unknown, path: unknown) => {
+    const cwd = cwdOf(id);
+    return cwd ? fileDiff(cwd, String(path ?? '')) : '';
+  });
   ipcMain.handle(IPC.openGeneral, (_e, q: unknown) => openGeneral(String(q ?? '')));
   ipcMain.on(IPC.copy, (_e, text: unknown) => clipboard.writeText(String(text ?? '')));
 }
