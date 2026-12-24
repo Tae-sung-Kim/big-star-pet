@@ -5,15 +5,18 @@ export const escapeHtml = (t: string): string => t.replace(/[&<>"']/g, (c) => ES
 
 const COPY_BUTTON = '<button type="button" class="copy-code">복사</button>';
 
+const inlineCode = (s: string): string => s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
 /** Returns safe HTML: every piece of input text is escaped before any tag is added. */
 export function renderMarkdown(text: string): string {
   return text
-    .split(/```[\w-]*\n?/)
+    .split(/```(?:[\w+#.-]*\n)?/)
     .map((part, i) => {
       if (i % 2 === 1) return `<div class="code">${COPY_BUTTON}<pre>${escapeHtml(part.replace(/\n$/, ''))}</pre></div>`;
-      return escapeHtml(part)
-        .replace(/`([^`\n]+)`/g, '<code>$1</code>')
-        .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+      // one pass, so ** inside `code` stays as typed
+      return escapeHtml(part).replace(/`[^`\n]+`|\*\*([^*\n]+)\*\*/g, (m, bold?: string) =>
+        bold ? `<b>${inlineCode(bold)}</b>` : inlineCode(m),
+      );
     })
     .join('');
 }

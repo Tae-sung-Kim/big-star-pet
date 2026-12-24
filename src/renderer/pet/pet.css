@@ -120,12 +120,24 @@ body {
   gap: 8px;
 }
 #card-title {
+  flex: 1;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 #card-left {
   flex: none;
   font-variant-numeric: tabular-nums;
+}
+#card-close {
+  flex: none;
+  align-self: flex-start;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
 }
 #card-detail {
   max-height: 130px;
@@ -141,6 +153,77 @@ body {
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+#card.plan #card-detail {
+  max-height: 230px;
+}
+#card.ask #card-detail,
+#card.ask #card-reason,
+#card:not(.ask) #card-questions {
+  display: none;
+}
+#card-questions {
+  max-height: 290px;
+  margin: 8px 0;
+  overflow-y: auto;
+}
+#card-questions fieldset {
+  margin-bottom: 8px;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+}
+#card-questions legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#card-questions label {
+  display: flex;
+  clear: both;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+#card-questions label small {
+  display: block;
+  color: #666;
+}
+#card-reason,
+#card-questions .other {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid #d9b26a;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  font-size: 13px;
+}
+#card-questions .other {
+  margin: 4px 0 0;
+}
+#card-always {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px dashed #a65f00;
+  border-radius: 9px;
+  background: transparent;
+  color: #a65f00;
+  font: inherit;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#card-always[hidden] {
+  display: none;
 }
 #card-buttons {
   display: flex;
@@ -161,6 +244,7 @@ body {
   background: #a65f00;
   color: #fff;
 }
+#card-always:disabled,
 #card-buttons button:disabled {
   opacity: 0.5;
   cursor: default;

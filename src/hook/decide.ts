@@ -1,7 +1,7 @@
 // Hook event → pet state (SPEC 3-3). Pure: no fs, no clock.
 import type { PetState, PetStateName, Reaction } from '@shared/types';
-import { notificationMessage, shorten, toolDone, toolNow } from './messages';
-import { TERMINAL_ONLY } from './permission';
+import { base, notificationMessage, shorten, toolDone, toolNow } from './messages';
+import { USER_INPUT_TOOLS } from './permission';
 import { reactionFor, toolFailed } from './reactions';
 
 /** The parts of Claude Code's hook stdin JSON we use. */
@@ -15,6 +15,7 @@ export interface HookInput {
   tool_input?: Record<string, unknown>;
   tool_response?: unknown;
   error?: string;
+  permission_suggestions?: unknown;
   message?: string;
 }
 
@@ -34,9 +35,8 @@ const SESSION_START: Record<string, string> = {
 const say = (state: PetStateName, message: string, reaction: Reaction = ''): Decision => ({ state, message, reaction });
 const failed = (tool: string) => say('error', `실패: ${shorten(tool, 10)} → 다른 방법 찾는 중`);
 
-/** `fallbackEvent` is the event name passed on argv, used when stdin has none. */
-export function decide(d: HookInput, fallbackEvent = ''): Decision | null {
-  const event = d.hook_event_name || fallbackEvent;
+export function decide(d: HookInput): Decision | null {
+  const event = d.hook_event_name ?? '';
   const tool = d.tool_name ?? '';
   const input = d.tool_input ?? {};
 
@@ -59,7 +59,7 @@ export function decide(d: HookInput, fallbackEvent = ''): Decision | null {
       return r ? say('error', r.message, r.reaction) : failed(tool);
     }
     case 'PermissionRequest':
-      if (TERMINAL_ONLY.includes(tool)) return say('waiting', '확인 필요: 터미널을 봐 주세요');
+      if (USER_INPUT_TOOLS.includes(tool)) return say('waiting', '확인 필요: 터미널을 봐 주세요');
       return say('waiting', `허락 필요: ${tool || '작업'} 실행해도 될까요?`);
     case 'Notification': {
       const m = notificationMessage(d.message);
@@ -78,17 +78,15 @@ export function decide(d: HookInput, fallbackEvent = ''): Decision | null {
   }
 }
 
-const projectName = (cwd: string | undefined): string => (cwd ?? '').split(/[\\/]/).filter(Boolean).pop() ?? '';
-
 /** Full state.json record, or null when the event is ignored. */
-export function buildState(d: HookInput, now: number, fallbackEvent = ''): PetState | null {
-  const r = decide(d, fallbackEvent);
+export function buildState(d: HookInput, now: number): PetState | null {
+  const r = decide(d);
   if (!r) return null;
   return {
     ...r,
-    event: d.hook_event_name || fallbackEvent,
+    event: d.hook_event_name ?? '',
     tool: d.tool_name ?? '',
-    project: projectName(d.cwd),
+    project: base(d.cwd),
     session: d.session_id ?? '',
     ts: now,
   };

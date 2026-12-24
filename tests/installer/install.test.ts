@@ -1,4 +1,13 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,6 +44,13 @@ describe('installHooks', () => {
     expect(backups()).toEqual(['settings.json.bak-2026-01-02T03-04-05-678Z']);
     expect(JSON.parse(readFileSync(join(dir, backups()[0] ?? ''), 'utf8'))).toEqual({ model: 'opus' });
     expect(read().model).toBe('opus');
+  });
+
+  it.skipIf(process.platform === 'win32')('keeps a private settings.json private', () => {
+    writeFileSync(settingsFile(), '{}');
+    chmodSync(settingsFile(), 0o600);
+    installHooks({ hookPath: HOOK });
+    expect(statSync(settingsFile()).mode & 0o777).toBe(0o600);
   });
 
   it('refuses broken JSON and changes nothing', () => {

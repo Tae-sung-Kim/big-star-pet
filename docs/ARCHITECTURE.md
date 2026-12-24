@@ -85,6 +85,7 @@ big-star-pet/
 | `settings` | main → pet | `{fun, chatter, reactions, season}` | 설정 반영 |
 | `requests` | main → pet | PermissionCard[] | 허락 카드 |
 | `answer-request` | pet → main | id, allow\|deny | 허용/거절 |
+| `dismiss-request` | pet → main | id | 답하지 않고 카드 닫기 |
 | `open-chat` / `close-chat` | main → chat | open: 이름 칸을 열지(boolean) | 채팅창 열림/닫힘 |
 | `term-append` | main → chat | `{id, items}` | 새 대화 항목 |
 | `term-reload` | main → chat | – | 다시 불러오기 |
@@ -96,7 +97,9 @@ big-star-pet/
 | `pet-state` | chat → main | state, message | 질문 중 펫 반응 |
 | `ask` (invoke) | chat → main | `(q, {forkFrom?})` → `{ok, text?, cost?, error?}` | 질문 |
 | `ask-cancel` | chat → main | – | 취소 |
-| `term-sessions` / `term-open` (invoke) | chat → main | id\|'auto' | 대화 목록 / 열기 |
+| `next` | main → chat | NextInfo | 예약한 지시와 작업 중 여부 |
+| `next-set` (invoke) | chat → main | id, 글 (빈 값 = 취소) | 다음 지시 예약 |
+| `term-open` (invoke) | chat → main | id\|'auto' | 대화 목록 + 열기 |
 | `term-close` | chat → main | – | 따라가기 중지 |
 | `open-general` (invoke) | chat → main | q | 질문을 클립보드로 + 앱/웹 새 채팅 열기 |
 | `copy` | chat → main | text | 클립보드 |

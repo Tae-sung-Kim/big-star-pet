@@ -38,7 +38,8 @@ Claude Code 상태에 반응하는 데스크톱 펫. 이미 동작하는 v1(`ref
 - `pnpm run setup`처럼 실제 설정을 바꾸는 명령은 사람에게 먼저 묻고 실행한다.
 - 기존 statusLine은 절대 바꾸지 않는다 (v1이 바꿔놓은 경우만 백업에서 복원).
 - hook은 아무것도 출력하지 않고, 어떤 경우에도 exit 0, 3초 안에 끝나야 한다.
-  예외는 `PermissionRequest` 하나: 펫의 허용/거절을 최대 60초 기다리고 결정 JSON만 출력한다 (SPEC 3-6).
+  예외는 둘: `PermissionRequest`는 펫의 답을 최대 5분 기다리고 결정 JSON만 출력한다 (SPEC 3-6).
+  `Stop`은 예약한 지시가 있을 때만 그 지시를 JSON으로 출력한다 (SPEC 5-8).
 - 사용자 질문은 **stdin으로만** `claude`에 넘긴다. 명령줄 인자에 사용자 입력을 넣지 않는다.
 - 렌더러: `contextIsolation: true`, `nodeIntegration: false`, CSP 유지. preload로 노출하는 이름은 `petApi` 하나.
   (주의: 렌더러에서 `window.pet` 같은 이름으로 전역 변수를 만들지 말 것. v1에서 이름 충돌로 스크립트 전체가 죽은 적 있음)

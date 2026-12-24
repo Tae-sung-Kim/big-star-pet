@@ -15,12 +15,15 @@
         <span id="bubble-text"></span><span class="dots"><i>.</i><i>.</i><i>.</i></span>
       </div>
       <div id="card" role="alertdialog" aria-labelledby="card-title" aria-describedby="card-detail">
-        <div id="card-head"><span id="card-title"></span><span id="card-left" title="지나면 터미널에서 답해 주세요"></span></div>
+        <div id="card-head"><span id="card-title"></span><span id="card-left" title="지나면 터미널에서 답해 주세요"></span><button type="button" id="card-close" title="답하지 않고 닫기 (터미널에서 답했을 때)" aria-label="답하지 않고 닫기">×</button></div>
         <pre id="card-detail"></pre>
+        <div id="card-questions"></div>
+        <input id="card-reason" aria-label="거절 이유" />
         <div id="card-buttons">
           <button type="button" id="card-deny">거절</button>
           <button type="button" id="card-allow">허용</button>
         </div>
+        <button type="button" id="card-always"></button>
       </div>
       <button type="button" id="hide-btn" title="숨기기 (Ctrl+Alt+M / Cmd+Option+M)">–</button>
       <div id="pet">

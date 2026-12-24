@@ -3,12 +3,14 @@ import {
   CHARACTER_IDS,
   type CharacterId,
   type IncomingState,
-  type PermissionBehavior,
+  type PermissionAnswer,
   type PermissionCard,
   type PetStateName,
+  type Question,
   WAIT_MS,
 } from '@shared/types';
 import { josa } from '../josa';
+import { collectAnswers } from './answers';
 import { chatterLine, PET_LINES, pick, SLEEP_LINES, WAKE_LINES } from './chatter';
 import { isStale, labelFor, STALE_MS, type Tracked, track } from './label';
 import { seasonFor } from './season';
@@ -69,7 +71,12 @@ function setState(state: PetStateName, message: string): void {
 
   clearTimeout(stateTimer);
   if (current === 'done') stateTimer = setTimeout(() => setState('idle', ''), DONE_TO_IDLE_MS);
-  else if (current === 'error') stateTimer = setTimeout(() => setState('working', '이어서 진행 중'), ERROR_TO_WORK_MS);
+  else if (current === 'error')
+    stateTimer = setTimeout(
+      // a failed chat question has nothing to go on with
+      () => (shown?.local ? setState('idle', '') : setState('working', '이어서 진행 중')),
+      ERROR_TO_WORK_MS,
+    );
   else if (current === 'idle') stateTimer = setTimeout(() => setState('sleep', '쿨쿨...'), IDLE_TO_SLEEP_MS);
   else if (current === 'sleep') stateTimer = setTimeout(hideBubble, 4000);
 }
@@ -106,17 +113,98 @@ setInterval(() => {
 // ---------- permission card (SPEC 4-12) ----------
 const allowBtn = $<HTMLButtonElement>('card-allow');
 const denyBtn = $<HTMLButtonElement>('card-deny');
+const closeBtn = $<HTMLButtonElement>('card-close');
+const alwaysBtn = $<HTMLButtonElement>('card-always');
+const reason = $<HTMLInputElement>('card-reason');
+const questionBox = $('card-questions');
 const CARD_GUARD_MS = 600;
 let card: PermissionCard | undefined;
 let cardTimer: ReturnType<typeof setTimeout> | undefined;
 
+let cardLocked = false;
+
+/** The picked answers, or null while a question is open. */
+const answers = () =>
+  collectAnswers(
+    card?.questions ?? [],
+    [...questionBox.querySelectorAll('fieldset')].map((f) => ({
+      labels: [...f.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value),
+      text: f.querySelector<HTMLInputElement>('.other')?.value ?? '',
+    })),
+  );
+const refreshButtons = () => {
+  denyBtn.disabled = cardLocked;
+  closeBtn.disabled = cardLocked;
+  alwaysBtn.disabled = cardLocked;
+  allowBtn.disabled = cardLocked || !answers();
+};
 const lockCard = (locked: boolean) => {
-  allowBtn.disabled = locked;
-  denyBtn.disabled = locked;
+  cardLocked = locked;
+  refreshButtons();
 };
 
+function questionField(q: Question, n: number): HTMLElement {
+  const box = document.createElement('fieldset');
+  const title = document.createElement('legend');
+  title.textContent = q.question;
+  const other = document.createElement('input');
+  other.className = 'other';
+  other.placeholder = q.multiSelect ? '더 적을 내용 (선택)' : '직접 적기';
+  other.setAttribute('aria-label', `${q.question} 직접 적기`);
+  const rows = q.options.map((o) => {
+    const row = document.createElement('label');
+    const pickBox = document.createElement('input');
+    pickBox.type = q.multiSelect ? 'checkbox' : 'radio';
+    pickBox.name = `q${n}`;
+    pickBox.value = o.label;
+    const text = document.createElement('span');
+    text.textContent = o.label;
+    if (o.description) {
+      const more = document.createElement('small');
+      more.textContent = o.description;
+      text.append(more);
+    }
+    // one choice: an option and typed text replace each other
+    if (!q.multiSelect) {
+      pickBox.addEventListener('change', () => {
+        other.value = '';
+      });
+      other.addEventListener('input', () => {
+        pickBox.checked = false;
+      });
+    }
+    row.append(pickBox, text);
+    return row;
+  });
+  box.append(title, ...rows, other);
+  return box;
+}
+questionBox.addEventListener('input', refreshButtons);
+questionBox.addEventListener('change', refreshButtons);
+
+function fillCard(c: PermissionCard): void {
+  const plan = c.tool === 'ExitPlanMode';
+  $('card').classList.toggle('ask', !!c.questions);
+  $('card').classList.toggle('plan', plan);
+  questionBox.replaceChildren(...(c.questions ?? []).map(questionField));
+  $('card-detail').textContent = plan ? c.detail.replace(/^plan: /, '') : c.detail;
+  $('card-detail').scrollTop = 0;
+  reason.value = '';
+  reason.placeholder = plan ? '고칠 점 (선택)' : '거절 이유나 다른 방법 (선택)';
+  denyBtn.textContent = plan ? '더 고치기' : c.questions ? '답 안 하기' : '거절';
+  allowBtn.textContent = plan ? '이대로 시작' : c.questions ? '보내기' : '허용';
+  alwaysBtn.hidden = !c.always;
+  alwaysBtn.textContent = `이번 세션 계속 허용: ${c.always ?? ''}`;
+}
+const cardAsks = (c: PermissionCard): string =>
+  c.questions ? 'Claude의 질문' : c.tool === 'ExitPlanMode' ? '계획 확인' : `허락 필요: ${c.tool}`;
+
+const leftText = (ms: number): string => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
 const showTimeLeft = () => {
-  if (card) $('card-left').textContent = `${Math.max(0, Math.ceil((card.ts + WAIT_MS - Date.now()) / 1000))}초`;
+  if (card) $('card-left').textContent = leftText(card.ts + WAIT_MS - Date.now());
 };
 setInterval(showTimeLeft, 1000);
 
@@ -125,27 +213,41 @@ api.onRequests((list) => {
   stage.classList.toggle('has-card', !!next);
   if (next) {
     const more = list.length > 1 ? ` (외 ${list.length - 1}건)` : '';
-    $('card-title').textContent = `${next.project ? `[${next.project}] ` : ''}허락 필요: ${next.tool}${more}`;
+    $('card-title').textContent = `${next.project ? `[${next.project}] ` : ''}${cardAsks(next)}${more}`;
   }
-  if (next && next.id !== card?.id) {
-    $('card-detail').textContent = next.detail;
-    $('card-detail').scrollTop = 0;
+  const isNew = next && next.id !== card?.id;
+  card = next;
+  if (next && isNew) {
+    fillCard(next);
     // a double click on the previous card must not answer this one
     lockCard(true);
     clearTimeout(cardTimer);
     cardTimer = setTimeout(() => lockCard(false), CARD_GUARD_MS);
   }
-  card = next;
   showTimeLeft();
 });
 
-function answer(behavior: PermissionBehavior): void {
+function answer(a: PermissionAnswer): void {
+  if (!card || cardLocked) return;
+  lockCard(true);
+  api.answerRequest(card.id, a);
+}
+const allow = (always: boolean) => {
+  const picked = answers();
+  if (picked) answer({ behavior: 'allow', always, answers: picked });
+};
+const deny = () => answer({ behavior: 'deny', message: reason.value.trim() });
+allowBtn.addEventListener('click', () => allow(false));
+alwaysBtn.addEventListener('click', () => allow(true));
+denyBtn.addEventListener('click', deny);
+closeBtn.addEventListener('click', () => {
   if (!card) return;
   lockCard(true);
-  api.answerRequest(card.id, behavior);
-}
-allowBtn.addEventListener('click', () => answer('allow'));
-denyBtn.addEventListener('click', () => answer('deny'));
+  api.dismissRequest(card.id);
+});
+reason.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing && reason.value.trim()) deny();
+});
 
 // ---------- drag (main follows the cursor), click, menu, wheel (SPEC 4-2) ----------
 let pressed = false;

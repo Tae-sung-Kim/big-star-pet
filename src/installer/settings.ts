@@ -1,5 +1,7 @@
 // Pure merge/remove logic for ~/.claude/settings.json (SPEC 3-1). Input object → new object.
 
+import { WAIT_MS } from '@shared/types';
+
 export interface HookEntry {
   type?: string;
   command?: string;
@@ -29,6 +31,8 @@ export const EVENTS = [
   'PreCompact',
   'SessionEnd',
 ];
+/** Seconds. Longer than the hook itself waits for the pet's button. */
+export const PERMISSION_TIMEOUT = WAIT_MS / 1000 + 10;
 const NEEDS_MATCHER = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']);
 
 // Ours: "big-star-pet/.../hook/index.cjs". Older names to replace: v1 "claude-pet/hook.js", "claude-pet-v2/...", "Claude Pet/..."
@@ -69,12 +73,13 @@ export function applyHooks(settings: Settings, opts: { command?: string; remove?
     if (kept.length) hooks[ev] = kept;
   }
 
-  // PermissionRequest waits up to 60s for the pet's button (WAIT_MS).
   if (!opts.remove && opts.command) {
     for (const ev of EVENTS) {
       const group: HookGroup = {
         ...(NEEDS_MATCHER.has(ev) ? { matcher: '*' } : {}),
-        hooks: [{ type: 'command', command: opts.command, timeout: ev === 'PermissionRequest' ? 65 : 5 }],
+        hooks: [
+          { type: 'command', command: opts.command, timeout: ev === 'PermissionRequest' ? PERMISSION_TIMEOUT : 5 },
+        ],
       };
       hooks[ev] = [...(hooks[ev] ?? []), group];
     }

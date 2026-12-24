@@ -171,6 +171,17 @@ describe('files', () => {
     expect(read().items.map((i) => i.text)).toEqual(['new']);
   });
 
+  it('a line cut inside a Korean letter is neither broken nor lost', () => {
+    const f = join(dir, 'f.jsonl');
+    const bytes = Buffer.from(line(user('가나다')));
+    const cut = bytes.indexOf(Buffer.from('나')) + 1;
+    writeFileSync(f, bytes.subarray(0, cut));
+    const read = createReader(f, readTail(f).pos); // opened while the line was half written
+    expect(read().items).toEqual([]);
+    appendFileSync(f, bytes.subarray(cut));
+    expect(read().items.map((i) => i.text)).toEqual(['가나다']);
+  });
+
   it('reader: file shrank → reset and start over', () => {
     const f = join(dir, 'f.jsonl');
     writeFileSync(f, line(user('one')) + line(user('two')));

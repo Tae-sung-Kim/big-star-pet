@@ -48,12 +48,22 @@ export interface IncomingState extends Partial<PetState> {
   message: string;
   ts: number;
   local?: boolean;
-  initial?: boolean;
 }
 
-/** How long a permission request waits for the pet's button. */
-export const WAIT_MS = 60_000;
-export type PermissionBehavior = 'allow' | 'deny';
+/** How long a permission request waits for the pet's button. The hook timeout in settings.json is a bit longer. */
+export const WAIT_MS = 5 * 60_000;
+
+/** The user's answer on the card. */
+export type PermissionAnswer =
+  /** `always`: also apply the card's `always` rule. `answers`: question text → chosen answer. */
+  { behavior: 'allow'; always?: boolean; answers?: Record<string, string> } | { behavior: 'deny'; message?: string };
+
+/** One AskUserQuestion question. */
+export interface Question {
+  question: string;
+  options: { label: string; description: string }[];
+  multiSelect: boolean;
+}
 
 /** ~/.big-star-pet/requests/<id>.json — a permission prompt waiting for an answer. */
 export interface PermissionCard {
@@ -64,7 +74,18 @@ export interface PermissionCard {
   project: string;
   tool: string;
   detail: string;
+  /** what "keep allowing" would allow, in this session only */
+  always?: string;
+  /** AskUserQuestion */
+  questions?: Question[];
   ts: number;
+}
+
+/** The instruction waiting for a session to finish its current work (SPEC 5-8). */
+export interface NextInfo {
+  id: string;
+  text: string;
+  busy: boolean;
 }
 
 export interface PetSettings {
@@ -82,6 +103,7 @@ export const IPC = {
   settings: 'settings',
   requests: 'requests',
   answerRequest: 'answer-request',
+  dismissRequest: 'dismiss-request',
   dragStart: 'drag-start',
   dragEnd: 'drag-end',
   petScaleStep: 'pet-scale-step',
@@ -93,8 +115,9 @@ export const IPC = {
   closeChat: 'close-chat',
   termAppend: 'term-append',
   termReload: 'term-reload',
-  termSessions: 'term-sessions',
   termOpen: 'term-open',
+  next: 'next',
+  nextSet: 'next-set',
   termClose: 'term-close',
   resetAll: 'reset-all',
   petState: 'pet-state',
@@ -127,6 +150,7 @@ export interface TermOpenResult {
   session: TermSession | null;
   items: TranscriptItem[];
   truncated?: boolean;
+  next?: NextInfo;
   error?: string;
 }
 
@@ -149,7 +173,9 @@ export interface PetApi {
   onCharacter(cb: (c: CharacterInfo) => void): void;
   onSettings(cb: (s: PetSettings) => void): void;
   onRequests(cb: (r: PermissionCard[]) => void): void;
-  answerRequest(id: string, behavior: PermissionBehavior): void;
+  answerRequest(id: string, answer: PermissionAnswer): void;
+  /** close the card without answering */
+  dismissRequest(id: string): void;
   dragStart(): void;
   dragEnd(): void;
   petScaleStep(dir: 1 | -1): void;
@@ -168,9 +194,11 @@ export interface PetApi {
   petState(state: PetStateName): void;
   ask(question: string, opts: AskOptions): Promise<AskResult>;
   cancelAsk(): void;
-  termSessions(): Promise<TermSession[]>;
   termOpen(id: string): Promise<TermOpenResult>;
   termClose(): void;
+  onNext(cb: (n: NextInfo) => void): void;
+  /** '' cancels */
+  setNext(id: string, text: string): Promise<NextInfo>;
   openGeneral(question: string): Promise<OpenGeneralResult>;
   copy(text: string): void;
 }
@@ -185,7 +213,6 @@ export interface Config {
   petName: string;
   alwaysOnTop: boolean;
   popOnAlert: boolean;
-  hidden: boolean;
   fun: boolean;
   chatter: boolean;
   notify: boolean;

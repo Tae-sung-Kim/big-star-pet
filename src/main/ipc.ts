@@ -1,10 +1,12 @@
 // IPC handlers for the pet and chat renderers.
-import { type AskOptions, IPC, type PermissionBehavior, type PetStateName } from '@shared/types';
+
+import { dismissRequest, parseAnswer } from '@shared/requests';
+import { type AskOptions, IPC, type PermissionAnswer, type PetStateName } from '@shared/types';
 import { clipboard, ipcMain } from 'electron';
 import { ask, cancelAsk, openGeneral } from './ask';
 import { closeChat, termClose, termOpen } from './chatWindow';
+import { scheduleNext } from './next';
 import { hidePet, sendState, startDrag, stepPetScale, stopDrag } from './petWindow';
-import { listSessions } from './transcript';
 
 const STATES: PetStateName[] = ['idle', 'thinking', 'working', 'done', 'waiting', 'error', 'sleep'];
 
@@ -13,7 +15,7 @@ export function registerIpc(h: {
   openChat: () => void;
   resetAll: () => void;
   setName: (name: string) => void;
-  answerRequest: (id: string, behavior: PermissionBehavior) => void;
+  answerRequest: (id: string, answer: PermissionAnswer) => void;
 }): void {
   // pet window
   ipcMain.on(IPC.dragStart, startDrag);
@@ -22,8 +24,15 @@ export function registerIpc(h: {
   ipcMain.on(IPC.menu, h.showMenu);
   ipcMain.on(IPC.hide, hidePet);
   ipcMain.on(IPC.chatOpen, h.openChat);
-  ipcMain.on(IPC.answerRequest, (_e, id: unknown, behavior: unknown) => {
-    if (typeof id === 'string' && (behavior === 'allow' || behavior === 'deny')) h.answerRequest(id, behavior);
+  ipcMain.on(IPC.answerRequest, (_e, id: unknown, raw: unknown) => {
+    const answer = parseAnswer(raw);
+    if (typeof id === 'string' && answer) h.answerRequest(id, answer);
+  });
+  ipcMain.on(IPC.dismissRequest, (_e, id: unknown) => {
+    // no answer was given, so only stop showing "needs permission"; the next signal says what really happens
+    if (dismissRequest(String(id ?? ''), Date.now())) {
+      sendState({ state: 'idle', message: '', ts: Date.now(), local: true });
+    }
   });
 
   // chat window
@@ -41,9 +50,9 @@ export function registerIpc(h: {
     return ask(String(q ?? ''), typeof o.forkFrom === 'string' ? o.forkFrom : null);
   });
   ipcMain.on(IPC.askCancel, cancelAsk);
-  ipcMain.handle(IPC.termSessions, () => listSessions());
   ipcMain.handle(IPC.termOpen, (_e, id: unknown) => termOpen(typeof id === 'string' ? id : 'auto'));
   ipcMain.on(IPC.termClose, termClose);
+  ipcMain.handle(IPC.nextSet, (_e, id: unknown, text: unknown) => scheduleNext(String(id ?? ''), String(text ?? '')));
   ipcMain.handle(IPC.openGeneral, (_e, q: unknown) => openGeneral(String(q ?? '')));
   ipcMain.on(IPC.copy, (_e, text: unknown) => clipboard.writeText(String(text ?? '')));
 }

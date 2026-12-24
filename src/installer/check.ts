@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readJson } from '@shared/files';
 import { paths } from '@shared/paths';
 import { devHookPath } from './install';
-import { EVENTS, isPetHook, type Settings } from './settings';
+import { EVENTS, isPetHook, PERMISSION_TIMEOUT, type Settings } from './settings';
 
 const ok = (m: string) => console.log(`  ✔ ${m}`);
 const info = (m: string) => console.log(`    ${m}`);
@@ -41,6 +41,10 @@ if (settings) {
       for (const h of g?.hooks ?? []) {
         if (!isPetHook(h)) continue;
         events.push(ev);
+        if (ev === 'PermissionRequest' && (h.timeout ?? 0) < PERMISSION_TIMEOUT) {
+          bad(`허락 대기 시간이 예전 값(${h.timeout}초)`);
+          info('→ pnpm run setup 다시 실행');
+        }
         const m = /"([^"]+)"/.exec(h.command ?? '');
         if (m?.[1]) hookFiles.add(m[1]);
       }

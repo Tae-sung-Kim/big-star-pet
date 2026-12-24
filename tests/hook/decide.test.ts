@@ -81,10 +81,6 @@ describe('decide: SPEC 3-3', () => {
     expect(d({})).toBeNull();
   });
 
-  it('uses the fallback event name (argv) when the input has none', () => {
-    expect(decide({}, 'Stop')?.state).toBe('done');
-  });
-
   it('reactions override tool messages', () => {
     expect(d({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'rm -rf out' } })).toEqual({
       state: 'working',

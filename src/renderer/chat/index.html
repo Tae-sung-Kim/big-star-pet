@@ -26,12 +26,17 @@
         <button type="submit">열기</button>
       </form>
       <div id="term-log"></div>
+      <div id="next-bar" hidden>
+        <span id="next-text"></span>
+        <button type="button" id="next-cancel">취소</button>
+      </div>
       <form id="chat-form">
         <textarea
           id="chat-input"
           rows="2"
           placeholder="터미널 대화 보고 물어보기 (Shift+Enter 줄바꿈)"
         ></textarea>
+        <button type="button" id="chat-next" title="터미널 작업이 끝나면 이어서 시키기 (작업 중일 때만)" disabled>예약</button>
         <button type="submit" id="chat-send">보내기</button>
       </form>
     </div>

@@ -1,6 +1,7 @@
 // Ask from the chat window: runs `claude -p` with the question on stdin (SPEC 5-5).
-import { type ChildProcess, execSync, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { type ChildProcess, execSync, spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { AskResult, OpenGeneralResult } from '@shared/types';
@@ -16,7 +17,7 @@ export interface AskSessions {
   code: string | null;
   /** terminal session the pet conversation was forked from */
   base: string | null;
-  /** `ts` of that terminal session when forked; a newer ts means it moved on, so fork again */
+  /** when that terminal conversation was last written, at fork time; a newer time means it moved on, so fork again */
   baseTs: number | null;
 }
 
@@ -25,11 +26,12 @@ const safe = (id: string | null): id is string => typeof id === 'string' && /^[\
 /**
  * Fixed command-line arguments + working folder. Takes no question on purpose:
  * the question only ever goes through stdin.
+ * `newId`: id for a conversation this run creates, known up front so even a cancelled one can be hidden.
  */
 export function buildAsk(
   req: { base: { id: string; cwd: string; ts: number } | null },
   s: AskSessions,
-  env: { home: string; exists: (p: string) => boolean },
+  env: { home: string; exists: (p: string) => boolean; newId: string },
 ): { args: string[]; cwd: string; sessions: AskSessions } {
   const args = ['-p', '--output-format', 'json'];
   const base = req.base && safe(req.base.id) ? req.base : null;
@@ -37,13 +39,14 @@ export function buildAsk(
     // no terminal conversation: a separate chat in the home folder (leaving a fork starts over)
     const next = s.base ? { code: null, base: null, baseTs: null } : s;
     if (safe(next.code)) args.push('--resume', next.code);
+    else args.push('--session-id', env.newId);
     return { args, cwd: env.home, sessions: next };
   }
   // the fork is a snapshot: re-fork when the terminal conversation changed or moved on
   const same = s.base === base.id && s.baseTs === base.ts;
   const next = same ? s : { code: null, base: base.id, baseTs: base.ts };
   if (safe(next.code)) args.push('--resume', next.code);
-  else args.push('--resume', base.id, '--fork-session');
+  else args.push('--resume', base.id, '--fork-session', '--session-id', env.newId);
   // conversations are stored per folder, so resume from the terminal's folder
   return { args, cwd: base.cwd && env.exists(base.cwd) ? base.cwd : env.home, sessions: next };
 }
@@ -83,8 +86,7 @@ export function parseAskOutput(
     }
   }
   const msg = (err || out).trim();
-  if (code !== 0 && /not recognized|command not found|찾을 수 없/.test(msg))
-    return { result: { ok: false, error: NOT_FOUND } };
+  if (code !== 0 && /not recognized|command not found/.test(msg)) return { result: { ok: false, error: NOT_FOUND } };
   if (code === 0 && out.trim()) return { result: { ok: true, text: out.trim() } };
   return { result: { ok: false, error: msg.slice(0, 400) || `종료 코드 ${code}` } };
 }
@@ -95,9 +97,15 @@ let proc: (ChildProcess & { cancelled?: boolean }) | null = null;
 
 export function ask(question: string, forkFrom: string | null): Promise<AskResult> {
   if (proc) return Promise.resolve({ ok: false, error: '아직 이전 질문에 답하는 중이에요' });
-  const base = forkFrom && safe(forkFrom) ? (listSessions().find((x) => x.id === forkFrom) ?? null) : null;
-  const built = buildAsk({ base }, sessions, { home: homedir(), exists: existsSync });
+  const found = forkFrom && safe(forkFrom) ? listSessions().find((x) => x.id === forkFrom) : undefined;
+  // file time, not the session's ts: that one also moves on signals that add nothing to the conversation
+  const base = found
+    ? { ...found, ts: statSync(found.transcript, { throwIfNoEntry: false })?.mtimeMs ?? found.ts }
+    : null;
+  const newId = randomUUID();
+  const built = buildAsk({ base }, sessions, { home: homedir(), exists: existsSync, newId });
   sessions = built.sessions;
+  if (built.args.includes(newId)) rememberPetSession(newId);
 
   const env = { ...process.env, BIG_STAR_PET_ASK: '1' }; // our hook ignores these runs
   const p: ChildProcess & { cancelled?: boolean } =
@@ -109,12 +117,18 @@ export function ask(question: string, forkFrom: string | null): Promise<AskResul
   return new Promise((resolve) => {
     let out = '';
     let err = '';
-    const killer = setTimeout(cancelAsk, TIMEOUT_MS);
+    let timedOut = false;
+    const killer = setTimeout(() => {
+      timedOut = true;
+      cancelAsk();
+    }, TIMEOUT_MS);
     const finish = (r: AskResult) => {
       clearTimeout(killer);
       proc = null;
       resolve(r);
     };
+    p.stdout?.setEncoding('utf8'); // a chunk can end in the middle of a Korean letter
+    p.stderr?.setEncoding('utf8');
     p.stdout?.on('data', (d) => {
       out += d;
     });
@@ -125,11 +139,14 @@ export function ask(question: string, forkFrom: string | null): Promise<AskResul
       finish({ ok: false, error: e.code === 'ENOENT' ? NOT_FOUND : String(e.message || e) }),
     );
     p.on('close', (code) => {
-      if (p.cancelled) return finish({ ok: false, error: '취소했어요' });
+      if (p.cancelled) return finish({ ok: false, error: timedOut ? '5분이 넘어서 멈췄어요' : '취소했어요' });
       const { result, sessionId } = parseAskOutput(out, err, code);
       if (sessionId) {
         sessions = { ...sessions, code: sessionId };
         rememberPetSession(sessionId);
+      } else if (code !== 0 && process.platform === 'win32' && spawnSync('where', ['claude']).status === 1) {
+        // cmd's own message is in the system language and code page, so it can't be matched
+        return finish({ ok: false, error: NOT_FOUND });
       }
       finish(result);
     });

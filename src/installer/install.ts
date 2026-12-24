@@ -1,5 +1,5 @@
 // setup / remove: backs up and rewrites ~/.claude/settings.json. Also used by the app menu (Phase 6).
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { readJson, writeJsonAtomic } from '@shared/files';
 import { paths } from '@shared/paths';
@@ -18,6 +18,7 @@ export function installHooks(opts: { remove?: boolean; hookPath?: string; now?: 
   if (!opts.remove && !opts.hookPath) return fail('hook 파일 경로가 없어요.');
 
   let settings: Settings = {};
+  let mode: number | undefined; // keep the file's permissions: it may hold API keys
   if (existsSync(file)) {
     const raw = readFileSync(file, 'utf8');
     try {
@@ -30,6 +31,7 @@ export function installHooks(opts: { remove?: boolean; hookPath?: string; now?: 
     const stamp = (opts.now ?? new Date()).toISOString().replace(/[:.]/g, '-');
     const backup = `${file}.bak-${stamp}`;
     copyFileSync(file, backup);
+    mode = statSync(file).mode & 0o777;
     lines.push(`• 백업: ${backup}`);
   } else {
     mkdirSync(dir, { recursive: true });
@@ -47,7 +49,7 @@ export function installHooks(opts: { remove?: boolean; hookPath?: string; now?: 
   if (sl.action === 'restored') lines.push(`• 원래 쓰던 statusLine 복원: ${next.statusLine?.command ?? ''}`);
   if (sl.action === 'removed') lines.push('• 펫이 바꿨던 statusLine 제거');
 
-  writeJsonAtomic(existsSync(file) ? realpathSync(file) : file, next, 2); // realpath: keep a symlinked settings.json a symlink
+  writeJsonAtomic(existsSync(file) ? realpathSync(file) : file, next, 2, mode); // realpath: keep a symlinked settings.json a symlink
 
   if (opts.remove) {
     lines.push(`✔ 펫 hooks 제거 완료: ${file}`);

@@ -13,7 +13,6 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   petName: '',
   alwaysOnTop: true,
   popOnAlert: true,
-  hidden: false,
   fun: true,
   chatter: true,
   notify: true,

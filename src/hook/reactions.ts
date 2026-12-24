@@ -44,9 +44,9 @@ export function reactionFor(
   if (event !== 'PostToolUse') return null;
 
   const out = outputText(resp);
-  const failed = toolFailed(resp) || FAIL_OUTPUT_RE.test(out);
+  const failed = toolFailed(resp);
   if (TEST_RE.test(cmd)) {
-    return failed
+    return failed || FAIL_OUTPUT_RE.test(out)
       ? { reaction: 'despair', message: '테스트 실패… 좌절 중' }
       : { reaction: 'cheer', message: '테스트 통과! 만세!' };
   }

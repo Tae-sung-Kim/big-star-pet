@@ -68,7 +68,7 @@ describe('applyHooks', () => {
       expect(groups).toHaveLength(1);
       expect(groups[0]).toEqual({
         ...(['PreToolUse', 'PostToolUse', 'PostToolUseFailure'].includes(ev) ? { matcher: '*' } : {}),
-        hooks: [{ type: 'command', command: CMD, timeout: ev === 'PermissionRequest' ? 65 : 5 }],
+        hooks: [{ type: 'command', command: CMD, timeout: ev === 'PermissionRequest' ? 310 : 5 }],
       });
     }
   });

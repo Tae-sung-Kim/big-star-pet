@@ -1,5 +1,5 @@
 // Chat window: watch the terminal Claude Code conversation + ask in its context.
-import { CHARACTER_IDS, CHARACTER_NAMES, type TermSession, type TranscriptItem } from '@shared/types';
+import { CHARACTER_IDS, CHARACTER_NAMES, type NextInfo, type TermSession, type TranscriptItem } from '@shared/types';
 import { josa } from '../josa';
 import { renderMarkdown } from './markdown';
 
@@ -27,6 +27,7 @@ const HINT = {
 function addMsg(kind: string, text: string, opts: { md?: boolean; cost?: number } = {}): HTMLElement {
   const el = document.createElement('div');
   el.className = `msg ${kind}`;
+  el.dataset.pet = ''; // not from the terminal: kept when the conversation reloads
   if (opts.md)
     el.innerHTML = renderMarkdown(text); // renderMarkdown escapes everything first
   else el.textContent = text;
@@ -99,12 +100,16 @@ function termHint(text: string): void {
 async function loadTerm(sel: string): Promise<void> {
   const r = await api.termOpen(sel);
   fillSelect(r.sessions, sel === 'auto' || !r.session ? 'auto' : r.session.id);
-  termId = r.session?.id ?? null;
+  const id = r.session?.id ?? null;
+  const keep = id === termId || asking ? [...termLog.querySelectorAll('[data-pet]')] : [];
+  termId = id;
   termLog.replaceChildren();
-  if (!r.session) return termHint(HINT.noTerm);
+  showNext(r.next);
+  if (!r.session) termHint(HINT.noTerm);
   if (r.truncated) termHint(HINT.truncated);
   if (r.error) appendTerm([{ role: 'tool', text: r.error, error: true, ts: null }]);
   appendTerm(r.items);
+  termLog.append(...keep);
   termLog.scrollTop = termLog.scrollHeight;
 }
 
@@ -115,6 +120,28 @@ api.onTermAppend(({ id, items }) => {
 api.onTermReload(() => {
   if (!asking) void loadTerm(termSelect.value || 'auto');
 });
+
+// ---------- next instruction for the terminal (SPEC 5-8) ----------
+const nextBtn = $<HTMLButtonElement>('chat-next');
+function showNext(n: NextInfo | undefined): void {
+  nextBtn.disabled = !n?.busy;
+  $('next-bar').hidden = !n?.text;
+  const when = n?.busy ? '작업이 끝나면 이어서' : '작업이 이미 끝났어요. 다음 작업이 끝나면 전달돼요';
+  $('next-text').textContent = `${when}: ${n?.text ?? ''}`;
+}
+async function setNext(text: string): Promise<void> {
+  if (termId) showNext(await api.setNext(termId, text));
+}
+api.onNext((n) => {
+  if (n.id === termId) showNext(n);
+});
+nextBtn.addEventListener('click', () => {
+  const text = input.value.trim();
+  if (!text) return input.focus();
+  input.value = '';
+  void setNext(text);
+});
+$('next-cancel').addEventListener('click', () => void setNext(''));
 
 // ---------- top bar buttons ----------
 $('chat-close').addEventListener('click', () => api.closeChat());

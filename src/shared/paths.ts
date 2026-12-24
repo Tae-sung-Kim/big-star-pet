@@ -13,6 +13,7 @@ export const paths = {
   command: () => join(petHome(), 'command.json'),
   events: () => join(petHome(), 'events'),
   requests: () => join(petHome(), 'requests'),
+  next: () => join(petHome(), 'next'),
   appPid: () => join(petHome(), 'app.pid'),
   settings: () => join(claudeDir(), 'settings.json'),
   projects: () => join(claudeDir(), 'projects'),

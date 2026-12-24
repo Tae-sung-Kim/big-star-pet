@@ -69,6 +69,9 @@ describe('PostToolUse reactions', () => {
   it('git commit with nothing to commit → none', () => {
     expect(post('git commit -m "x"', { stdout: 'nothing to commit, working tree clean' })).toBeNull();
   });
+  it('git commit whose message talks about errors → confetti', () => {
+    expect(post('git commit -m x', { stdout: '[main abc] Fix 3 errors in parser' })?.reaction).toBe('confetti');
+  });
   it('git push success → rocket, failure → none', () => {
     expect(post('git push origin main', { stdout: 'main -> main' })).toEqual({
       reaction: 'rocket',

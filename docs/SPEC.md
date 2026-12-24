@@ -28,6 +28,7 @@ Claude Code ──hook(node)──▶ ~/.big-star-pet/state.json ──(250ms �
 | `pet-sessions.json` | main | 펫이 만든 대화 ID 목록(최대 200). Code 탭 목록에서 숨김 |
 | `config.json` | main | 앱 설정 (아래) |
 | `requests/<id>.json`, `<id>.answer` | hook / main | 답을 기다리는 허락 요청 1건 / 펫에서 누른 답 (3-6). 끝나면 삭제 |
+| `next/<세션>.json` | main | 터미널 작업이 끝나면 이어서 시킬 지시 (5-8). hook이 꺼내면서 삭제, 앱 시작 때 비움 |
 | `app.pid` | main | 실행 중인 펫의 pid. 종료할 때 삭제 |
 | `command.json` | CLI 스크립트 | `{cmd, ts}` — show / hide / toggle / reset |
 
@@ -55,13 +56,13 @@ interface PetState {
   petScale: 0.75,                 // 0.4 ~ 1.4
   character: 'tofu',
   petName: '',                    // 빈 값 = 캐릭터 이름. 한 줄, 최대 12자
-  alwaysOnTop: true, popOnAlert: true, hidden: false,
+  alwaysOnTop: true, popOnAlert: true,
   fun: true, chatter: true, notify: true, reactions: true, season: true,
   chatX: null, chatY: null, chatW: 380, chatH: 560,
 }
 ```
 - 저장된 캐릭터가 목록에 없으면 `tofu`로 바꾼다.
-- 시작할 땐 `hidden`과 상관없이 **항상 보이게** 시작한다.
+- 숨김 여부는 저장하지 않는다. **항상 보이게** 시작한다.
 
 ---
 
@@ -71,7 +72,7 @@ interface PetState {
 - 대상: `~/.claude/settings.json` (테스트: `CLAUDE_CONFIG_DIR`)
 - 등록 이벤트: `SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest, Notification, Stop, SubagentStop, PreCompact, SessionEnd`
   (이 11개만. 모르는 이벤트 키를 넣으면 Claude Code가 설정을 거부할 수 있음)
-- 각 그룹: `{ hooks: [{ type: 'command', command: 'node "<hook 절대경로, / 구분>"', timeout: 5 }] }` (`PermissionRequest`만 `timeout: 65`)
+- 각 그룹: `{ hooks: [{ type: 'command', command: 'node "<hook 절대경로, / 구분>"', timeout: 5 }] }` (`PermissionRequest`만 `timeout: 310`)
   `PreToolUse`, `PostToolUse`, `PostToolUseFailure`만 `matcher: '*'`
 - 바꾸기 전에 `settings.json.bak-<ISO시간>` 백업
 - **멱등**: 기존 펫 hook(명령에 `big-star-pet` 또는 예전 이름 `claude-pet`과 `hook` 포함)을 먼저 지우고 다시 넣는다. 다른 hook은 그대로.
@@ -153,11 +154,16 @@ interface PetState {
   `/\b[1-9]\d*\s+(failed|failing|errors?)\b|\bFAIL(ED)?\b|Tests?:\s+\d+ failed|npm ERR!|error Command failed/i`
 
 ### 3-6. 펫에서 허용/거절 (PermissionRequest)
-- hook이 `requests/<id>.json`(세션, 프로젝트, 도구, 입력 전체, hook pid)을 쓰고 답을 최대 60초 기다린다. 답이 오면 결정 JSON을 출력한다.
+- hook이 `requests/<id>.json`(세션, 프로젝트, 도구, 입력 전체, hook pid)을 쓰고 답을 최대 5분 기다린다. 답이 오면 결정 JSON을 출력한다.
 - 기다리는 동안에도 터미널에서 답할 수 있고, 먼저 답한 쪽이 적용된다.
-- 펫이 꺼져 있거나(`app.pid`), `AskUserQuestion` / `ExitPlanMode`이면 기다리지 않는다 → 터미널에서 답한다.
+- 펫이 꺼져 있거나(`app.pid`) `AskUserQuestion`의 모양이 다르면 기다리지 않는다 → 터미널에서 답한다.
+- 거절에 적은 이유는 `message`로 Claude에게 전달한다.
+- 계속 허용: Claude Code가 준 `permission_suggestions` 중 허용 규칙과 `acceptEdits`만, 저장 위치를 `session`으로 바꿔 `updatedPermissions`로 돌려준다.
+- `AskUserQuestion`은 `updatedInput.answers`(질문 → 답)로, `ExitPlanMode`는 받은 입력 그대로 `updatedInput`으로 허용한다.
 - 터미널에서 먼저 답해도 Claude Code는 hook을 끝내지 않는다. 그래서 같은 세션의 다음 이벤트가 요청 파일을 지운다:
   `PostToolUse` / `PostToolUseFailure`는 도구와 입력이 같은 요청만, `UserPromptSubmit` / `Stop` / `SessionEnd`는 그 세션 전부.
+- 터미널에서 거절하면 이벤트가 안 온다. 기다리는 hook이 대화 파일에서 거절 기록을 찾아 카드를 지우고 idle `거절 확인, 다음 지시 기다리는 중`을 보낸다.
+- 터미널에서 허용하면 도구가 끝날 때까지 신호가 없다 → 카드는 `PostToolUse` 때(또는 5분 뒤) 사라진다.
 - 요청마다 파일이 따로라서 여러 세션이 동시에 물어봐도 섞이지 않는다.
 
 ---
@@ -232,7 +238,7 @@ Claude 새 채팅 열기
 | 조건 | 결과 |
 |---|---|
 | done 8초 후 | idle (말풍선 숨김) |
-| error 4초 후 | working `이어서 진행 중` |
+| error 4초 후 | working `이어서 진행 중` (채팅창 질문의 실패·취소면 idle) |
 | idle 5분 | sleep `쿨쿨...` (말풍선 4초 후 숨김) |
 | working/thinking/waiting인데 10분 동안 신호 없음 | idle |
 | 받은 상태가 10분보다 오래된 working/thinking/waiting | idle로 처리 |
@@ -324,7 +330,11 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 **캐릭터 변경 시**: `안녕하세요! 저는 <이름>야`
 
 ### 4-12. 허락 카드
-- 요청이 있으면 말풍선 대신 카드: `[프로젝트] 허락 필요: <도구>` + 입력 전체(넘치면 스크롤) + 남은 시간(`n초`) + `거절` / `허용`.
+- 요청이 있으면 말풍선 대신 카드: `[프로젝트] 허락 필요: <도구>` + 입력 전체(넘치면 스크롤) + 남은 시간(`분:초`) + 거절 이유 칸(선택, Enter = 거절) + `거절` / `허용`.
+- `×`: 답하지 않고 카드만 닫는다 (터미널에서 이미 허용했을 때). hook은 조용히 끝나고 터미널 질문은 그대로. 펫은 말풍선 없이 idle.
+- 계속 허용할 규칙이 있으면 아래에 `이번 세션 계속 허용: <규칙>` 버튼. 무엇이 허용되는지 그대로 보여준다.
+- `AskUserQuestion`: `Claude의 질문`. 질문마다 보기(하나/여러 개) + 직접 적기. 모두 답해야 `보내기`가 켜진다. 거절은 `답 안 하기`.
+- `ExitPlanMode`: `계획 확인`. 계획 전체 + 고칠 점 칸 + `더 고치기` / `이대로 시작`.
 - 여러 건이면 오래된 것부터 하나씩, 제목 뒤에 ` (외 n건)`. 카드가 바뀌면 0.6초 동안 버튼을 잠근다 (더블클릭으로 다음 요청을 허용하는 것 방지).
 - 카드가 있는 동안만 창이 위·옆으로 커지고(화면 안으로 보정), 배율은 최소 0.75.
 - 누르면 working `이어서 진행 중`. 다른 세션의 신호가 와도 카드는 남는다.
@@ -367,7 +377,8 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 - 각 파일 앞 64KB에서 `cwd` 필드를 찾아 프로젝트 이름으로 사용. 없으면 폴더 이름.
 - `pet-sessions.json`에 있는 ID는 제외. 파일 없는 건 제외. 최신순.
 - 셀렉트: `자동 (최근 대화)` + `<프로젝트> · <n분 전>(종료됨)`.
-- 자동 모드: 2초마다 확인해서 더 새 세션이 생기면 다시 불러옴 (채팅창이 보일 때만).
+- 자동 모드: 2초마다 확인해서 더 새 세션이 있고 지금 대화가 30초 넘게 조용하면 옮겨 감 (채팅창이 보일 때만).
+- 같은 대화를 다시 불러오면 펫과 주고받은 말은 맨 아래에 남긴다.
 
 **대화 읽기**
 - 처음: 파일 끝 800KB만 읽고(첫 줄은 잘렸을 수 있어 버림) 최근 300개 항목. 잘렸으면 `(앞부분은 생략하고 최근 대화만 보여 드려요)`.
@@ -394,7 +405,7 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 - 선택된 대화가 없으면 홈 폴더에서 새 대화.
 - 내 질문은 주황 말풍선 `펫에게 · <질문>` 으로 같은 목록에 표시 (터미널에는 안 들어감).
 - 갈라진 대화는 그 시점의 사진이라, 다음 질문 때 아래면 자동으로 다시 갈라진다 (`새 대화` 버튼 없음):
-  선택한 터미널 대화가 바뀌었거나, 그 대화의 `ts`가 갈라질 때와 달라졌을 때(터미널에서 대화가 더 진행됨).
+  선택한 터미널 대화가 바뀌었거나, 그 대화 파일의 수정 시각이 갈라질 때와 달라졌을 때(터미널에서 대화가 더 진행됨).
   이때 펫과 주고받던 이전 질문 맥락은 끊긴다.
 - 터미널 대화가 없을 때 안내: `터미널 대화가 아직 없어요. 터미널에서 claude 로 질문 하나 보내면 여기에 같이 떠요. 지금 질문하시면 제가 따로 대답해 드릴게요.`
 
@@ -406,8 +417,8 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
   Windows는 `~/.local/bin`, `%APPDATA%/npm`.
 - 결과: stdout의 마지막 `{`로 시작하는 줄을 JSON으로 파싱 → `result`, `session_id`, `total_cost_usd`, `is_error`.
   파싱 실패 시 종료 코드 0이고 출력이 있으면 그대로 답변, 아니면 에러.
-- 받은 session_id는 `pet-sessions.json`에 기록.
-- 동시에 질문 하나만. 5분 타임아웃. 대기 중엔 `보내기` → `취소` (Windows는 `taskkill /T /F`).
+- 새 대화·fork의 ID는 `--session-id`로 미리 정하고 실행 전에 `pet-sessions.json`에 기록 (취소해도 목록에서 숨김).
+- 동시에 질문 하나만. 5분 타임아웃 (`5분이 넘어서 멈췄어요`). 대기 중엔 `보내기` → `취소` (Windows는 `taskkill /T /F`).
 - `claude`를 못 찾으면: `"claude" 명령을 찾지 못했어요. 터미널에서 claude 가 실행되는지 확인해 주세요.`
 - 대기 중 안내: `<캐릭터 이름>가 생각 중...` (터미널 대화를 보고 있으면 `터미널 대화 내용 보고 생각 중...`)
 - 펫 반응: 보내면 thinking, 답 오면 done, 실패하면 error (`pet-state` IPC, 펫 세션 기록 안 함).
@@ -417,6 +428,12 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 ### 5-6. 마크다운 (가볍게)
 - ```` ``` ```` 코드 블록 → 어두운 블록 + 오른쪽 위 `복사` 버튼 (누르면 `복사됨!` 1.5초). 버튼이 코드 가리지 않게 위 여백.
 - `` `코드` ``, `**굵게**` 만 지원. 나머지는 이스케이프한 텍스트 그대로 (줄바꿈 유지).
+
+### 5-8. 다음 지시 예약
+- `예약` 버튼: 입력한 글을 보고 있는 터미널 대화의 다음 지시로 남긴다. 그 세션이 작업 중일 때만 켜진다.
+- 세션의 `Stop` hook이 지시를 꺼내 `additionalContext`로 돌려준다 → Claude가 멈추지 않고 이어서 한다. 펫은 thinking `예약한 지시 시작, 생각 중`, 끝 알림 없음.
+- 기다리는 지시는 입력창 위에 표시, `취소` 가능. 더 예약하면 뒤에 붙는다.
+- 이미 멈춰 입력을 기다리는 터미널에는 넣을 수 없다. Esc로 중단하면 `Stop`이 없어서 다음 작업이 끝날 때 전달된다.
 
 ### 5-7. 캐릭터별 채팅창 색
 | 캐릭터 | 바 | 바 글씨 | 버튼 글씨 | 강조(보내기) | 내 말풍선 | 배경 |

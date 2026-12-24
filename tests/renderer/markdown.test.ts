@@ -30,6 +30,12 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('use `pnpm test` **now**')).toBe('use <code>pnpm test</code> <b>now</b>');
   });
 
+  it('keeps ** inside inline code, code inside bold, and drops names like c++', () => {
+    expect(renderMarkdown('`{**a, **b}`')).toBe('<code>{**a, **b}</code>');
+    expect(renderMarkdown('**use `x`**')).toBe('<b>use <code>x</code></b>');
+    expect(renderMarkdown('```c++\nint a;\n```')).toContain('<pre>int a;</pre>');
+  });
+
   it('escapes inside inline code and bold', () => {
     expect(renderMarkdown('`<b>` **<i>**')).toBe('<code>&lt;b&gt;</code> <b>&lt;i&gt;</b>');
   });

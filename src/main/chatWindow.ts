@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { IPC, type TermOpenResult } from '@shared/types';
 import { app, BrowserWindow, type Rectangle, screen } from 'electron';
 import { characterInfo, config, save } from './config';
+import { nextInfo } from './next';
 import { petWindow } from './petWindow';
 import { follow, listSessions, readTail } from './transcript';
 
@@ -165,15 +166,21 @@ export function termOpen(id: string): TermOpenResult {
     (items) => sendToChat(IPC.termAppend, { id: s.id, items }),
     () => sendToChat(IPC.termReload),
   );
-  return { sessions, session: s, items: tail.items, truncated: tail.truncated };
+  return { sessions, session: s, items: tail.items, truncated: tail.truncated, next: nextInfo(s.id) };
 }
 
-/** Auto mode: every 2s while the chat is visible, reload if a newer conversation started. */
+const QUIET_MS = 30_000;
+
+/** Auto mode: every 2s while the chat is visible, move to a newer conversation once the shown one goes quiet. */
 export function startAutoFollow(): void {
   setInterval(() => {
     const w = alive();
     if (!current?.auto || !w?.isVisible()) return;
-    const latest = listSessions()[0];
-    if (latest && latest.id !== current.id) sendToChat(IPC.termReload);
+    const list = listSessions();
+    const latest = list[0];
+    if (!latest || latest.id === current.id) return;
+    const shown = list.find((s) => s.id === current?.id);
+    // two busy terminals must not make the view flip back and forth
+    if (!shown || Date.now() - shown.ts > QUIET_MS) sendToChat(IPC.termReload);
   }, 2000);
 }

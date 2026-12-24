@@ -4,7 +4,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJsonAtomic } from './files';
 import { paths } from './paths';
-import { type PermissionBehavior, type PermissionCard, WAIT_MS } from './types';
+import { type PermissionAnswer, type PermissionCard, WAIT_MS } from './types';
 
 const file = (id: string): string => join(paths.requests(), `${id}.json`);
 const answerFile = (id: string): string => join(paths.requests(), `${id}.answer`);
@@ -44,20 +44,44 @@ export function listRequests(now: number): PermissionCard[] {
     const id = n.slice(0, -'.json'.length);
     const r = readJson(file(id)) as PermissionCard | null;
     if (!r) continue; // just removed
-    if (now - r.ts > WAIT_MS || !alive(r.pid)) removeRequest(id);
-    else if (!existsSync(answerFile(id))) out.push(r);
+    if (now - r.ts > WAIT_MS || !alive(r.pid)) {
+      try {
+        removeRequest(id);
+      } catch {
+        // locked: next call deletes it
+      }
+    } else if (!existsSync(answerFile(id))) out.push(r);
   }
   return out.sort((a, b) => a.ts - b.ts);
 }
 
 /** Only answers a request that is still pending, so `id` can't point at another file. */
-export function answerRequest(id: string, behavior: PermissionBehavior, now: number): boolean {
+export function answerRequest(id: string, answer: PermissionAnswer, now: number): boolean {
   if (!listRequests(now).some((r) => r.id === id)) return false;
-  writeJsonAtomic(answerFile(id), behavior);
+  writeJsonAtomic(answerFile(id), answer);
   return true;
 }
 
-export function readAnswer(id: string): PermissionBehavior | null {
-  const a = readJson(answerFile(id));
-  return a === 'allow' || a === 'deny' ? a : null;
+/** Closes a card without answering: its hook ends silently and the terminal prompt stays. */
+export function dismissRequest(id: string, now: number): boolean {
+  if (!listRequests(now).some((r) => r.id === id)) return false;
+  removeRequest(id);
+  return true;
 }
+
+/** Checks an answer from outside (the pet window, or a file). */
+export function parseAnswer(raw: unknown): PermissionAnswer | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const a = raw as { behavior?: unknown; always?: unknown; answers?: unknown; message?: unknown };
+  if (a.behavior === 'deny') return { behavior: 'deny', message: typeof a.message === 'string' ? a.message : '' };
+  if (a.behavior !== 'allow') return null;
+  const answers = a.answers && typeof a.answers === 'object' ? Object.entries(a.answers) : [];
+  if (!answers.every(([, v]) => typeof v === 'string')) return null;
+  return {
+    behavior: 'allow',
+    always: a.always === true,
+    ...(answers.length ? { answers: Object.fromEntries(answers) } : {}),
+  };
+}
+
+export const readAnswer = (id: string): PermissionAnswer | null => parseAnswer(readJson(answerFile(id)));

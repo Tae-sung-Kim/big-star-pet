@@ -1,9 +1,10 @@
 // Claude Code conversation files (JSONL) for the chat Code tab (SPEC 5-4). fs only, no Electron.
-import { closeSync, existsSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { readJson, writeJsonAtomic } from '@shared/files';
+import { readBytes, readJson, writeJsonAtomic } from '@shared/files';
 import { paths } from '@shared/paths';
 import type { Sessions, TermSession, TranscriptItem } from '@shared/types';
+import { base, shorten } from '../hook/messages';
 
 export const TAIL_BYTES = 800_000;
 const MAX_ITEMS = 300;
@@ -11,22 +12,6 @@ const SCAN_LIMIT = 12;
 const PET_SESSIONS_MAX = 200;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const lastPart = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? '';
-const clip = (s: string, n: number): string => {
-  const t = s.replace(/\s+/g, ' ').trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
-};
-
-function readBytes(file: string, start: number, length: number): Buffer {
-  const fd = openSync(file, 'r');
-  try {
-    const buf = Buffer.alloc(length);
-    const n = readSync(fd, buf, 0, length, start);
-    return buf.subarray(0, n);
-  } finally {
-    closeSync(fd);
-  }
-}
 
 // ---------- sessions the pet made itself (hidden from the list) ----------
 export function petSessionIds(): Set<string> {
@@ -92,7 +77,7 @@ function scanProjects(): TermSession[] {
     .slice(0, SCAN_LIMIT)
     .map((s) => {
       const cwd = readCwd(s.transcript);
-      return { id: s.id, transcript: s.transcript, ts: s.ts, cwd, project: cwd ? lastPart(cwd) : s.dir };
+      return { id: s.id, transcript: s.transcript, ts: s.ts, cwd, project: cwd ? base(cwd) : s.dir };
     });
 }
 
@@ -136,14 +121,14 @@ function cleanUserText(t: string): string {
 function toolSummary(name: string, input: Record<string, unknown>): string {
   const file = str(input.file_path) || str(input.notebook_path) || str(input.path);
   const v = file
-    ? lastPart(file)
+    ? base(file)
     : str(input.command) ||
       str(input.pattern) ||
       str(input.url) ||
       str(input.query) ||
       str(input.description) ||
       str(input.prompt);
-  return clip(`${name}${v ? `: ${v}` : ''}`, 90);
+  return shorten(`${name}${v ? `: ${v}` : ''}`, 90);
 }
 
 interface Block {
@@ -184,7 +169,7 @@ export function parseEntry(e: unknown): TranscriptItem[] {
       const r = Array.isArray(b.content)
         ? b.content.map((x: { text?: unknown }) => str(x?.text)).join(' ')
         : str(b.content);
-      items.push({ role: 'tool', text: `⚠ ${clip(r, 90)}`, error: true, ts });
+      items.push({ role: 'tool', text: `⚠ ${shorten(r, 90)}`, error: true, ts });
     }
   } else {
     for (const b of blocks) {
@@ -213,16 +198,18 @@ function parseLines(lines: string[]): TranscriptItem[] {
 }
 
 // ---------- reading ----------
+/** Bytes up to the last newline: a half-written line (or half a Korean letter) waits for the next read. */
+const wholeLines = (buf: Buffer): Buffer => buf.subarray(0, buf.lastIndexOf(10) + 1);
+
 /** Last 800KB of a conversation (first line dropped — it may be cut), last 300 items. */
 export function readTail(file: string): { items: TranscriptItem[]; pos: number; truncated: boolean } {
   const size = statSync(file).size;
   const start = Math.max(0, size - TAIL_BYTES);
-  const lines = readBytes(file, start, size - start)
-    .toString('utf8')
-    .split('\n');
+  const buf = wholeLines(readBytes(file, start, size - start));
+  const lines = buf.toString('utf8').split('\n');
   if (start > 0) lines.shift();
   const items = parseLines(lines);
-  return { items: items.slice(-MAX_ITEMS), pos: size, truncated: start > 0 || items.length > MAX_ITEMS };
+  return { items: items.slice(-MAX_ITEMS), pos: start + buf.length, truncated: start > 0 || items.length > MAX_ITEMS };
 }
 
 /**
@@ -231,25 +218,21 @@ export function readTail(file: string): { items: TranscriptItem[]; pos: number; 
  */
 export function createReader(file: string, startPos: number): () => { items: TranscriptItem[]; reset: boolean } {
   let pos = startPos;
-  let rest = '';
   return () => {
-    let size: number;
+    let buf: Buffer;
     try {
-      size = statSync(file).size;
+      const { size } = statSync(file);
+      if (size < pos) {
+        pos = 0;
+        return { items: [], reset: true };
+      }
+      if (size === pos) return { items: [], reset: false };
+      buf = wholeLines(readBytes(file, pos, size - pos));
     } catch {
-      return { items: [], reset: false };
+      return { items: [], reset: false }; // missing or locked: next call tries again
     }
-    if (size < pos) {
-      pos = 0;
-      rest = '';
-      return { items: [], reset: true };
-    }
-    if (size === pos) return { items: [], reset: false };
-    const chunk = readBytes(file, pos, size - pos).toString('utf8');
-    pos = size;
-    const lines = (rest + chunk).split('\n');
-    rest = lines.pop() ?? '';
-    return { items: parseLines(lines), reset: false };
+    pos += buf.length;
+    return { items: parseLines(buf.toString('utf8').split('\n')), reset: false };
   };
 }
 

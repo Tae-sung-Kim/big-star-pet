@@ -8,7 +8,7 @@ import { characterInfo, config, save } from './config';
 const W = 220; // window size at scale 1
 const H = 250;
 const CARD_W = 320; // room for the permission card above the pet
-const CARD_H = 420;
+const CARD_H = 580;
 const CARD_MIN_SCALE = 0.75; // the command must be readable even on a tiny pet
 
 let win: BrowserWindow | null = null;
@@ -125,8 +125,13 @@ export function createPetWindow(opts: { initialState: () => IncomingState | null
     sendSettings();
     sendToPet(IPC.requests, requests);
     const s = opts.initialState();
-    if (s) sendState({ ...s, initial: true });
-    showPet(); // always appear when the app starts, whatever `hidden` says
+    if (s) sendState(s);
+    showPet(); // always appear when the app starts
+  });
+  // an unplugged monitor must not leave the pet off screen
+  screen.on('display-removed', () => {
+    pos = startPosition();
+    layout();
   });
   return win;
 }
@@ -135,16 +140,10 @@ export function showPet(): void {
   const w = alive();
   if (!w) return;
   w.showInactive();
-  config.hidden = false;
-  save();
 }
 
 export function hidePet(): void {
-  const w = alive();
-  if (!w) return;
-  w.hide();
-  config.hidden = true;
-  save();
+  alive()?.hide();
 }
 
 export const togglePet = (): void => (isPetVisible() ? hidePet() : showPet());

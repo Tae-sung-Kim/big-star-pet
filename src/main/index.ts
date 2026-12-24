@@ -2,6 +2,7 @@
 import { mkdirSync, rmSync } from 'node:fs';
 import { cleanName } from '@shared/config';
 import { readJson, writeJsonAtomic } from '@shared/files';
+import { clearNext } from '@shared/next';
 import { paths, petHome } from '@shared/paths';
 import { answerRequest, listRequests } from '@shared/requests';
 import { takeStates } from '@shared/states';
@@ -14,6 +15,7 @@ import { characterInfo, config, save } from './config';
 import { autoStart, claudeConnected, setAutoStart, setClaudeConnected } from './hooks';
 import { registerIpc } from './ipc';
 import { buildMenuTemplate, lastSignalLabel, type MenuActions } from './menu';
+import { nextInfo, noteBusy } from './next';
 import { notifyState } from './notify';
 import {
   createPetWindow,
@@ -33,7 +35,7 @@ import {
 } from './petWindow';
 import { createTray, registerShortcut } from './tray';
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!app.requestSingleInstanceLock()) app.exit(); // quit() would still run whenReady below
 // Windows needs an app id to show notifications: the installer's appId (electron-builder.yml), or the binary in dev.
 if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.bigstarpet.app' : process.execPath);
 app.on('second-instance', () => showPet()); // launched again → just show the pet
@@ -104,9 +106,14 @@ const buildMenu = (): Menu =>
     ),
   );
 
+const removePid = (): void => {
+  if (readJson(paths.appPid()) === process.pid) rmSync(paths.appPid(), { force: true });
+};
+
 function startPolling(): void {
   const pollCommand = commandPoller({ show: showPet, hide: hidePet, toggle: togglePet, reset: resetAll });
   takeStates(); // left over from a crash: too old to react to
+  clearNext(); // instructions for work that is long over
   let seenIds: string[] = [];
   setInterval(() => {
     pollCommand();
@@ -120,6 +127,8 @@ function startPolling(): void {
     for (const s of takeStates()) {
       lastState = s;
       sendState(s as IncomingState);
+      noteBusy(s);
+      sendToChat(IPC.next, nextInfo(s.session));
       notifyState(s, config.notify, showPet);
       // pop up when Claude needs you, even if hidden
       if (!isPetVisible() && config.popOnAlert && (s.state === 'waiting' || s.state === 'done')) showPet();
@@ -132,7 +141,8 @@ void app.whenReady().then(() => {
   fixPath();
   mkdirSync(petHome(), { recursive: true });
   lastState = readState();
-  createPetWindow({ initialState: () => lastState as IncomingState | null });
+  const win = createPetWindow({ initialState: () => lastState as IncomingState | null });
+  win.on('session-end', removePid); // Windows shutdown / logout: no will-quit
   createTray({ onClick: togglePet, buildMenu });
   registerShortcut(togglePet);
   registerIpc({
@@ -146,22 +156,22 @@ void app.whenReady().then(() => {
       config.petName = cleanName(name);
       characterChanged();
     },
-    answerRequest: (id, behavior) => {
+    answerRequest: (id, answer) => {
       const now = Date.now();
-      if (answerRequest(id, behavior, now)) {
+      if (answerRequest(id, answer, now)) {
         sendState({ state: 'working', message: '이어서 진행 중', ts: now, local: true });
       }
     },
   });
   startPolling();
-  if (app.hasSingleInstanceLock()) writeJsonAtomic(paths.appPid(), process.pid); // hooks wait for buttons from now on
+  writeJsonAtomic(paths.appPid(), process.pid); // hooks wait for buttons from now on
   startAutoFollow();
 });
 
 app.on('before-quit', cancelAsk);
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
-  if (readJson(paths.appPid()) === process.pid) rmSync(paths.appPid(), { force: true });
+  removePid();
 });
 app.on('window-all-closed', () => {
   // keep running in the tray
