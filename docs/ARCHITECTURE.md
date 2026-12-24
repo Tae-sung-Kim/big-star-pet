@@ -36,6 +36,10 @@ big-star-pet/
 │  │  ├─ notify.ts            알림 판단(순수 함수) + 표시
 │  │  ├─ ask.ts               claude -p 실행 (인자 만들기는 순수 함수)
 │  │  ├─ transcript.ts        대화 목록/꼬리 읽기/따라가기 (fs만 사용, 테스트 가능하게)
+│  │  ├─ changes.ts           git 변경 목록·diff (읽기만)
+│  │  ├─ commit.ts            커밋, push, 메시지 초안
+│  │  ├─ offer.ts             커밋 카드를 언제 띄울지
+│  │  ├─ overview.ts          작업 목록 상태
 │  │  ├─ commands.ts          command.json 처리
 │  │  └─ ipc.ts               IPC 핸들러 등록 (채널 이름은 shared/types.ts의 상수)
 │  ├─ preload/
@@ -44,6 +48,7 @@ big-star-pet/
 │     ├─ pet/
 │     │  ├─ index.html
 │     │  ├─ main.ts           상태 적용, 클릭/드래그/휠, 리액션, 시즌, 혼잣말 타이머
+│     │  ├─ offer.ts          커밋 카드 화면
 │     │  ├─ label.ts          [프로젝트] / n분째 / n분 걸림 계산 (순수 함수)
 │     │  ├─ chatter.ts        혼잣말 목록 + 시간대 선택 (순수 함수, 시간 주입)
 │     │  ├─ josa.ts              받침에 맞는 조사 (이에요/예요, 이/가)
@@ -86,13 +91,15 @@ big-star-pet/
 | `requests` | main → pet | PermissionCard[] | 허락 카드 |
 | `answer-request` | pet → main | id, allow\|deny | 허용/거절 |
 | `dismiss-request` | pet → main | id | 답하지 않고 카드 닫기 |
-| `open-chat` / `close-chat` | main → chat | open: 이름 칸을 열지(boolean) | 채팅창 열림/닫힘 |
+| `offers` | main → pet | CommitOffer[] | 커밋 카드 |
+| `dismiss-offer` | pet → main | 세션 id | 커밋 카드 닫기 |
+| `open-chat` / `close-chat` | main → chat | open: `{panel?, id?}` 바로 보여줄 화면과 대화 | 채팅창 열림/닫힘 |
 | `term-append` | main → chat | `{id, items}` | 새 대화 항목 |
 | `term-reload` | main → chat | – | 다시 불러오기 |
 | `drag-start` / `drag-end` | pet → main | – | 드래그 |
 | `pet-scale-step` | pet → main | +1 / -1 | 휠 크기 |
 | `menu` / `hide` | pet → main | – | 메뉴, 숨기기 |
-| `chat-open` / `chat-close` | pet·chat → main | – | 채팅창 열고 닫기 |
+| `chat-open` / `chat-close` | pet·chat → main | open: panel?, id? | 채팅창 열고 닫기 |
 | `reset-all` | chat → main | – | 전체 초기화 |
 | `pet-state` | chat → main | state, message | 질문 중 펫 반응 |
 | `ask` (invoke) | chat → main | `(q, {forkFrom?})` → `{ok, text?, cost?, error?}` | 질문 |
@@ -103,6 +110,9 @@ big-star-pet/
 | `work-start` / `work-send` (invoke) | chat → main | 폴더, 글 / id, 글 | 펫에서 작업 시작 / 이어서 |
 | `work-stop` | chat → main | id | 작업 멈추기 |
 | `work-end` | main → chat | WorkEnd | 작업 끝, 실패 이유 |
+| `commit-message` / `commit` (invoke) | pet·chat → main | id, 파일들(, 메시지) | 커밋 메시지 초안 / 커밋 |
+| `push` (invoke) | pet·chat → main | id | 물어보고 올리기 (null = 취소) |
+| `overview` (invoke) / `overview-changed` | 양쪽 | – | 작업 목록 / 바뀌었음 |
 | `changes` / `file-diff` (invoke) | chat → main | id / id, 파일 | 커밋 안 된 변경 목록 / 한 파일의 diff |
 | `term-open` (invoke) | chat → main | id\|'auto' | 대화 목록 + 열기 |
 | `term-close` | chat → main | – | 따라가기 중지 |

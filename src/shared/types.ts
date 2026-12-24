@@ -106,6 +106,8 @@ export const IPC = {
   requests: 'requests',
   answerRequest: 'answer-request',
   dismissRequest: 'dismiss-request',
+  offers: 'offers',
+  dismissOffer: 'dismiss-offer',
   dragStart: 'drag-start',
   dragEnd: 'drag-end',
   petScaleStep: 'pet-scale-step',
@@ -127,6 +129,11 @@ export const IPC = {
   workEnd: 'work-end',
   changes: 'changes',
   fileDiff: 'file-diff',
+  commitMessage: 'commit-message',
+  commit: 'commit',
+  push: 'push',
+  overview: 'overview',
+  overviewChanged: 'overview-changed',
   termClose: 'term-close',
   resetAll: 'reset-all',
   petState: 'pet-state',
@@ -163,12 +170,53 @@ export interface ChangedFile {
   untracked: boolean;
   added: number;
   deleted: number;
+  /** its name says it may hold passwords or keys */
+  secret?: boolean;
+}
+/** Commits that could be pushed, and where to. */
+export interface PushTarget {
+  remote: string;
+  /** without any login in it */
+  url: string;
+  branch: string;
+  commits: number;
+}
+export type GitResult = { ok: true; message?: string } | { ok: false; error: string };
+
+export type SessionStatus = 'waiting' | 'working' | 'quiet' | 'done' | 'rest' | 'ended';
+export interface SessionRow {
+  id: string;
+  project: string;
+  ts: number;
+  work: boolean;
+  status: SessionStatus;
+  message: string;
 }
 export interface Changes {
   files: ChangedFile[];
+  push?: PushTarget;
   /** files left out of the list */
   more: number;
   error?: string;
+}
+/** Commit card on the pet. No files = only pushing is left. */
+export interface CommitOffer {
+  id: string;
+  session: string;
+  project: string;
+  files: ChangedFile[];
+  /** files left out because they may hold passwords */
+  left: number;
+  /** files over the list limit */
+  more: number;
+  push?: PushTarget;
+}
+export const CHAT_PANELS = ['name', 'work', 'list', 'changes'] as const;
+export type ChatPanel = (typeof CHAT_PANELS)[number];
+/** What to show when the chat opens; `id`: which conversation. */
+export interface ChatOpen {
+  panel?: ChatPanel;
+  id?: string;
 }
 export interface WorkEnd {
   id: string;
@@ -208,15 +256,16 @@ export interface PetApi {
   answerRequest(id: string, answer: PermissionAnswer): void;
   /** close the card without answering */
   dismissRequest(id: string): void;
+  onOffers(cb: (o: CommitOffer[]) => void): void;
+  dismissOffer(session: string): void;
   dragStart(): void;
   dragEnd(): void;
   petScaleStep(dir: 1 | -1): void;
   showMenu(): void;
   hide(): void;
-  openChat(): void;
+  openChat(panel?: ChatPanel, id?: string): void;
   // chat window
-  /** `rename`: also open the name box */
-  onOpenChat(cb: (rename: boolean) => void): void;
+  onOpenChat(cb: (open: ChatOpen) => void): void;
   setName(name: string): void;
   onCloseChat(cb: () => void): void;
   onTermAppend(cb: (d: { id: string; items: TranscriptItem[] }) => void): void;
@@ -239,6 +288,12 @@ export interface PetApi {
   /** uncommitted changes in a conversation's folder */
   changes(id: string): Promise<Changes>;
   fileDiff(id: string, path: string): Promise<string>;
+  commitMessage(id: string, paths: string[]): Promise<GitResult>;
+  commit(id: string, paths: string[], message: string): Promise<GitResult>;
+  /** asks first; null = the user said no */
+  push(id: string): Promise<GitResult | null>;
+  overview(): Promise<SessionRow[]>;
+  onOverviewChanged(cb: () => void): void;
   openGeneral(question: string): Promise<OpenGeneralResult>;
   copy(text: string): void;
 }

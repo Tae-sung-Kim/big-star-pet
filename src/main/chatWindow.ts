@@ -1,6 +1,6 @@
 // Chat window: separate normal window, drag by its top bar, resize by its edges (SPEC 5-1, 7).
 import { join } from 'node:path';
-import { IPC, type TermOpenResult } from '@shared/types';
+import { type ChatOpen, IPC, type TermOpenResult } from '@shared/types';
 import { app, BrowserWindow, type Rectangle, screen } from 'electron';
 import { characterInfo, config, save } from './config';
 import { nextInfo } from './next';
@@ -101,13 +101,13 @@ function create(): Promise<void> {
   );
 }
 
-export async function openChat(rename = false): Promise<void> {
+export async function openChat(open: ChatOpen = {}): Promise<void> {
   if (!alive()) await create();
   const w = alive();
   if (!w) return;
   w.show();
   w.focus();
-  w.webContents.send(IPC.openChat, rename);
+  w.webContents.send(IPC.openChat, open);
 }
 
 export function closeChat(): void {

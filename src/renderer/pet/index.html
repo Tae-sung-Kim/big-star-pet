@@ -25,6 +25,16 @@
         </div>
         <button type="button" id="card-always"></button>
       </div>
+      <div id="offer" role="dialog" aria-labelledby="offer-title">
+        <div id="offer-head"><span id="offer-title"></span><button type="button" id="offer-close" title="닫기 (채팅창의 변경·커밋에서 언제든 할 수 있어요)" aria-label="닫기">×</button></div>
+        <pre id="offer-detail"></pre>
+        <textarea id="offer-msg" rows="3" aria-label="커밋 메시지" placeholder="커밋 메시지" hidden></textarea>
+        <div id="offer-note" role="status"></div>
+        <div id="offer-buttons">
+          <button type="button" id="offer-more">변경 보기</button>
+          <button type="button" id="offer-go">커밋</button>
+        </div>
+      </div>
       <button type="button" id="hide-btn" title="숨기기 (Ctrl+Alt+M / Cmd+Option+M)">–</button>
       <div id="pet">
         <div id="alert"></div>

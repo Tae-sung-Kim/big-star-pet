@@ -82,6 +82,8 @@ function scanProjects(): TermSession[] {
 }
 
 /** Scan + sessions.json merged, without pet-made or missing ones, newest first. */
+export const cwdOf = (id: unknown): string => listSessions().find((s) => s.id === id)?.cwd ?? '';
+
 export function listSessions(): TermSession[] {
   const byId = new Map<string, TermSession>();
   for (const s of scanProjects()) byId.set(s.id, s);

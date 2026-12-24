@@ -12,13 +12,14 @@
   <body class="char-tofu">
     <div id="chat">
       <div class="chat-head">
-        <select id="term-select" title="볼 대화 고르기"></select>
+        <span id="term-name" title="보고 있는 대화 (작업 목록에서 바꾸기)"></span>
         <button type="button" id="chat-home" title="캐릭터 크기·위치, 채팅창 크기·위치를 처음 상태로">초기화</button>
         <button type="button" id="chat-close" title="닫기 (Esc)">×</button>
       </div>
       <div class="chat-tools">
+        <button type="button" id="list-open" title="작업들이 지금 무엇을 하는지 보기" aria-expanded="false">작업 목록</button>
         <button type="button" id="work-open" title="폴더를 골라 Claude에게 새 작업 시키기">새 작업</button>
-        <button type="button" id="changes-open" title="마지막 커밋 뒤에 바뀐 파일 보기" aria-expanded="false" disabled>변경 내용</button>
+        <button type="button" id="changes-open" title="마지막 커밋 뒤에 바뀐 파일 보기" aria-expanded="false" disabled>변경·커밋</button>
         <button type="button" id="open-app" title="Claude 웹(앱)에서 새 채팅으로 질문하기">브라우저로 ↗</button>
       </div>
       <form id="work-form" class="top-form" hidden>
@@ -38,7 +39,16 @@
         <button type="submit">열기</button>
       </form>
       <div id="term-log"></div>
-      <div id="changes" hidden></div>
+      <div id="session-list" hidden></div>
+      <div id="changes" hidden>
+        <div id="changes-list"></div>
+        <form id="commit-form" hidden>
+          <textarea id="commit-msg" rows="3" aria-label="커밋 메시지" placeholder="커밋 메시지 (비워 두면 Claude가 써 드려요)"></textarea>
+          <button type="submit" id="commit-go">메시지 쓰기</button>
+        </form>
+        <button type="button" id="push-go" hidden></button>
+        <div id="git-note" class="note" role="status"></div>
+      </div>
       <div id="next-bar" hidden>
         <span id="next-text"></span>
         <button type="button" id="next-cancel">취소</button>

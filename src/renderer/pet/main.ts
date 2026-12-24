@@ -10,6 +10,7 @@ import {
   WAIT_MS,
 } from '@shared/types';
 import { josa } from '../josa';
+import './offer';
 import { collectAnswers } from './answers';
 import { chatterLine, PET_LINES, pick, SLEEP_LINES, WAKE_LINES } from './chatter';
 import { isStale, labelFor, STALE_MS, type Tracked, track } from './label';

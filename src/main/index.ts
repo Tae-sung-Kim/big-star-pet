@@ -6,7 +6,7 @@ import { clearNext } from '@shared/next';
 import { paths, petHome } from '@shared/paths';
 import { answerRequest, listRequests } from '@shared/requests';
 import { takeStates } from '@shared/states';
-import { type IncomingState, IPC, type PetState } from '@shared/types';
+import { type ChatOpen, type IncomingState, IPC, type PetState } from '@shared/types';
 import { app, globalShortcut, Menu } from 'electron';
 import { cancelAsk, fixPath, openGeneral } from './ask';
 import { openChat, resetChat, sendToChat, setChatAlwaysOnTop, startAutoFollow } from './chatWindow';
@@ -15,8 +15,9 @@ import { characterInfo, config, save } from './config';
 import { autoStart, claudeConnected, setAutoStart, setClaudeConnected } from './hooks';
 import { registerIpc } from './ipc';
 import { buildMenuTemplate, lastSignalLabel, type MenuActions } from './menu';
-import { nextInfo, noteBusy } from './next';
+import { nextInfo, noteSignal, settle } from './next';
 import { notifyState } from './notify';
+import { offerCommit } from './offer';
 import {
   createPetWindow,
   hidePet,
@@ -55,9 +56,9 @@ const resetAll = (): void => {
   resetChat();
 };
 
-const showChat = (): void => {
+const showChat = (open?: ChatOpen): void => {
   showPet();
-  void openChat();
+  void openChat(open);
 };
 
 const characterChanged = (): void => {
@@ -67,15 +68,11 @@ const characterChanged = (): void => {
 };
 
 const actions: MenuActions = {
-  openChat: showChat,
+  openChat: (panel) => showChat({ panel }),
   openGeneral: () => void openGeneral(''),
   setCharacter: (id) => {
     config.character = id;
     characterChanged();
-  },
-  rename: () => {
-    showPet();
-    void openChat(true);
   },
   setScale: setPetScale,
   setOption: (key, on) => {
@@ -125,14 +122,19 @@ function startPolling(): void {
       setRequests(requests);
       if (!isPetVisible() && config.popOnAlert && ids.some((id) => !seenIds.includes(id))) showPet();
       seenIds = ids;
+      sendToChat(IPC.overviewChanged);
     }
-    for (const s of takeStates()) {
+    for (const raw of takeStates()) {
+      const s = settle(raw);
+      if (!s) continue;
       // every turn of the pet's own work ends its session: that must not send the pet to sleep
       if (s.event === 'SessionEnd' && sessionIds(paths.workSessions()).has(s.session)) continue;
       lastState = s;
       sendState(s as IncomingState);
-      noteBusy(s);
+      noteSignal(s);
+      offerCommit(s).catch((e: unknown) => console.log(`[offer] ${e}`));
       sendToChat(IPC.next, nextInfo(s.session));
+      sendToChat(IPC.overviewChanged);
       notifyState(s, config.notify, showPet);
       // pop up when Claude needs you, even if hidden
       if (!isPetVisible() && config.popOnAlert && (s.state === 'waiting' || s.state === 'done')) showPet();
@@ -145,7 +147,9 @@ void app.whenReady().then(() => {
   fixPath();
   mkdirSync(petHome(), { recursive: true });
   lastState = readState();
-  const win = createPetWindow({ initialState: () => lastState as IncomingState | null });
+  const win = createPetWindow({
+    initialState: () => (lastState?.event === 'SubagentStop' ? null : (lastState as IncomingState | null)),
+  });
   win.on('session-end', removePid); // Windows shutdown / logout: no will-quit
   createTray({ onClick: togglePet, buildMenu });
   registerShortcut(togglePet);
@@ -162,7 +166,9 @@ void app.whenReady().then(() => {
     },
     answerRequest: (id, answer) => {
       const now = Date.now();
+      const session = listRequests(now).find((r) => r.id === id)?.session ?? '';
       if (answerRequest(id, answer, now)) {
+        noteSignal({ session, state: 'working', message: '이어서 진행 중', ts: now });
         sendState({ state: 'working', message: '이어서 진행 중', ts: now, local: true });
       }
     },

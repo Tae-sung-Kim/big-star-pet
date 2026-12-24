@@ -4,6 +4,7 @@ import {
   CHARACTER_NAMES,
   type ChangedFile,
   type NextInfo,
+  type SessionStatus,
   type TermSession,
   type TranscriptItem,
 } from '@shared/types';
@@ -15,7 +16,7 @@ const api = window.petApi;
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const termLog = $('term-log');
-const termSelect = $<HTMLSelectElement>('term-select');
+const termName = $('term-name');
 const form = $<HTMLFormElement>('chat-form');
 const input = $<HTMLTextAreaElement>('chat-input');
 const send = $<HTMLButtonElement>('chat-send');
@@ -23,6 +24,8 @@ const send = $<HTMLButtonElement>('chat-send');
 let petName = CHARACTER_NAMES.tofu;
 let asking = false;
 let termId: string | null = null;
+/** 'auto' = whatever conversation is the latest */
+let selected = 'auto';
 /** the shown conversation was started from the pet: the box below continues it */
 let isWork = false;
 let working = false;
@@ -91,19 +94,6 @@ function appendTerm(items: TranscriptItem[]): void {
   if (nearBottom) termLog.scrollTop = termLog.scrollHeight;
 }
 
-function fillSelect(sessions: TermSession[], selected: string): void {
-  termSelect.replaceChildren();
-  const opts: [string, string][] = [
-    ['auto', '자동 (최근 대화)'],
-    ...sessions.map((s): [string, string] => [
-      s.id,
-      `${s.project || '?'} · ${ago(s.ts)}${s.work ? ' (펫 작업)' : s.ended ? ' (종료됨)' : ''}`,
-    ]),
-  ];
-  for (const [value, label] of opts) termSelect.add(new Option(label, value));
-  termSelect.value = selected;
-}
-
 function termHint(text: string): void {
   const h = document.createElement('div');
   h.className = 'msg hint';
@@ -113,7 +103,9 @@ function termHint(text: string): void {
 
 async function loadTerm(sel: string): Promise<void> {
   const r = await api.termOpen(sel);
-  fillSelect(r.sessions, sel === 'auto' || !r.session ? 'auto' : r.session.id);
+  selected = sel === 'auto' || !r.session ? 'auto' : r.session.id;
+  const name = r.session ? `${r.session.project || '?'}${r.session.work ? ' (펫 작업)' : ''}` : '';
+  termName.textContent = [selected === 'auto' ? '자동' : '', name].filter(Boolean).join(' · ');
   const id = r.session?.id ?? null;
   const keep = id === termId || asking ? [...termLog.querySelectorAll('[data-pet]')] : [];
   termId = id;
@@ -132,12 +124,11 @@ async function loadTerm(sel: string): Promise<void> {
   termLog.scrollTop = termLog.scrollHeight;
 }
 
-termSelect.addEventListener('change', () => void loadTerm(termSelect.value));
 api.onTermAppend(({ id, items }) => {
   if (id === termId) appendTerm(items);
 });
 api.onTermReload(() => {
-  if (!asking) void loadTerm(termSelect.value || 'auto');
+  if (!asking) void loadTerm(selected);
 });
 
 // ---------- next instruction for the terminal (SPEC 5-8) ----------
@@ -254,10 +245,11 @@ workForm.addEventListener('submit', async (e) => {
   if (!r.ok) return void addMsg('err', r.error);
   workInput.value = '';
   showWork(false);
-  showChanges(false);
+  showPanel('log');
   await loadTerm(r.id ?? 'auto');
 });
 api.onWorkEnd(({ id, error }) => {
+  void refreshList();
   if (id !== termId) return;
   working = false;
   refreshSend();
@@ -270,10 +262,24 @@ const changesBtn = $<HTMLButtonElement>('changes-open');
 const changesBox = $('changes');
 const KIND = { new: '새 파일', changed: '수정', deleted: '삭제' };
 
+let files: ChangedFile[] = [];
+let seenPaths = new Set<string>();
+const skipped = new Set<string>();
+let changesOf: string | null = null;
+
 function changedFile(id: string, f: ChangedFile): HTMLElement {
   const box = document.createElement('details');
   const head = document.createElement('summary');
-  head.textContent = `${KIND[f.kind]} · ${f.path} `;
+  const pick = document.createElement('input');
+  pick.type = 'checkbox';
+  pick.checked = !skipped.has(f.path);
+  pick.setAttribute('aria-label', `${f.path} 커밋에 넣기`);
+  pick.addEventListener('change', () => {
+    if (pick.checked) skipped.delete(f.path);
+    else skipped.add(f.path);
+    refreshCommit();
+  });
+  head.append(pick, `${KIND[f.kind]} · ${f.path} `);
   for (const [n, sign, cls] of [
     [f.added, '+', 'plus'],
     [f.deleted, '-', 'minus'],
@@ -302,31 +308,158 @@ function changedFile(id: string, f: ChangedFile): HTMLElement {
   return box;
 }
 
-function showChanges(on: boolean): void {
-  changesBox.hidden = !on;
-  termLog.hidden = on;
-  changesBtn.setAttribute('aria-expanded', String(on));
-  if (!on) termLog.scrollTop = termLog.scrollHeight;
+type Panel = 'log' | 'changes' | 'list';
+const listBtn = $<HTMLButtonElement>('list-open');
+const listBox = $('session-list');
+function showPanel(p: Panel): void {
+  changesBox.hidden = p !== 'changes';
+  listBox.hidden = p !== 'list';
+  termLog.hidden = p !== 'log';
+  changesBtn.setAttribute('aria-expanded', String(p === 'changes'));
+  listBtn.setAttribute('aria-expanded', String(p === 'list'));
+  if (p === 'log') termLog.scrollTop = termLog.scrollHeight;
 }
+const togglePanel = (p: Panel, box: HTMLElement): void => showPanel(box.hidden ? p : 'log');
+
+const commitForm = $<HTMLFormElement>('commit-form');
+const commitMsg = $<HTMLTextAreaElement>('commit-msg');
+const commitGo = $<HTMLButtonElement>('commit-go');
+const pushGo = $<HTMLButtonElement>('push-go');
+const gitNote = $('git-note');
+let gitBusy = '';
+
+const pickedPaths = (): string[] => files.map((f) => f.path).filter((p) => !skipped.has(p));
+function refreshCommit(): void {
+  const n = pickedPaths().length;
+  commitGo.disabled = !!gitBusy || !n;
+  pushGo.disabled = !!gitBusy;
+  commitGo.textContent = gitBusy || (commitMsg.value.trim() ? `${n}개 커밋` : '메시지 쓰기');
+}
+
 async function refreshChanges(): Promise<void> {
   const id = termId;
   changesBtn.disabled = !id;
-  if (!id) return showChanges(false);
+  if (!id) return showPanel(listBox.hidden ? 'log' : 'list');
   const c = await api.changes(id);
   if (id !== termId) return; // another conversation was opened meanwhile
-  const n = c.files.length + c.more;
-  changesBtn.textContent = n ? `변경 내용 ${n}` : '변경 내용';
+  if (id !== changesOf) {
+    changesOf = id;
+    seenPaths = new Set();
+    skipped.clear();
+    commitMsg.value = '';
+    gitNote.textContent = '';
+  }
+  files = c.files;
+  for (const f of files) if (!seenPaths.has(f.path) && f.secret) skipped.add(f.path);
+  seenPaths = new Set(files.map((f) => f.path));
+  const n = files.length + c.more;
+  changesBtn.textContent = n ? `변경·커밋 ${n}` : '변경·커밋';
   const note = document.createElement('div');
   note.className = 'note';
-  note.textContent = c.error ?? (n ? '마지막 커밋 뒤에 바뀐 파일이에요. 눌러서 펼쳐 보세요.' : '바뀐 파일이 없어요');
+  note.textContent = c.error ?? (n ? '마지막 커밋 뒤에 바뀐 파일이에요. 체크한 것만 커밋해요.' : '바뀐 파일이 없어요');
   if (c.more) note.textContent += ` (외 ${c.more}개는 생략)`;
-  changesBox.replaceChildren(note, ...c.files.map((f) => changedFile(id, f)));
+  $('changes-list').replaceChildren(note, ...files.map((f) => changedFile(id, f)));
+  commitForm.hidden = !files.length;
+  pushGo.hidden = !c.push;
+  if (c.push) pushGo.textContent = `커밋 ${c.push.commits}개 올리기 (push) · ${c.push.branch}`;
+  refreshCommit();
 }
 changesBtn.addEventListener('click', () => {
-  const on = changesBox.hidden === true;
-  showChanges(on);
-  if (on) void refreshChanges();
+  togglePanel('changes', changesBox);
+  if (!changesBox.hidden) void refreshChanges();
 });
+commitMsg.addEventListener('input', refreshCommit);
+
+/** One git job at a time; `run` returns the note to show. */
+async function gitJob(label: string, run: (id: string) => Promise<string>): Promise<void> {
+  const id = termId;
+  if (!id || gitBusy) return;
+  gitBusy = label;
+  gitNote.textContent = '';
+  refreshCommit();
+  const note = await run(id).catch((e: unknown) => String(e));
+  gitBusy = '';
+  if (id === termId) gitNote.textContent = note;
+  refreshCommit();
+  await refreshChanges();
+}
+commitForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const paths = pickedPaths();
+  const message = commitMsg.value.trim();
+  if (!paths.length) return;
+  if (!message) {
+    void gitJob('쓰는 중…', async (id) => {
+      const r = await api.commitMessage(id, paths);
+      if (!r.ok) return r.error;
+      if (id === termId && !commitMsg.value.trim()) commitMsg.value = r.message ?? '';
+      return '메시지를 확인하고 커밋을 눌러 주세요';
+    });
+    return;
+  }
+  void gitJob('커밋 중…', async (id) => {
+    const r = await api.commit(id, paths, message);
+    if (!r.ok) return r.error;
+    if (id === termId) commitMsg.value = '';
+    return '커밋했어요';
+  });
+});
+pushGo.addEventListener('click', () => {
+  void gitJob('올리는 중…', async (id) => {
+    const r = await api.push(id);
+    return !r ? '' : r.ok ? '올렸어요' : r.error;
+  });
+});
+
+// ---------- session list (SPEC 5-11) ----------
+const STATUS: Record<SessionStatus, string> = {
+  waiting: '답 기다림',
+  working: '작업 중',
+  quiet: '10분 넘게 조용함',
+  done: '끝남',
+  rest: '쉬는 중',
+  ended: '종료됨',
+};
+async function refreshList(): Promise<void> {
+  const rows = await api.overview();
+  const active = rows.filter((r) => r.status === 'waiting' || r.status === 'working').length;
+  listBtn.textContent = active ? `작업 목록 ${active}` : '작업 목록';
+  if (listBox.hidden) return;
+  const focused = (document.activeElement as HTMLElement | null)?.dataset.id;
+  const row = (id: string, cls: string, title: string, detail: string): HTMLElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.dataset.id = id;
+    if (id === selected) b.setAttribute('aria-current', 'true');
+    const more = document.createElement('small');
+    more.textContent = detail;
+    b.append(title, more);
+    b.addEventListener('click', () => {
+      showPanel('log');
+      void loadTerm(id);
+    });
+    return b;
+  };
+  listBox.replaceChildren(
+    row('auto', '', '자동 (최근 대화)', '가장 최근에 움직인 대화를 따라가요'),
+    ...rows.map((r) =>
+      row(
+        r.id,
+        r.status,
+        `${r.project || '?'}${r.work ? ' (펫 작업)' : ''} · ${STATUS[r.status]}`,
+        [ago(r.ts), r.message].filter(Boolean).join(' · '),
+      ),
+    ),
+  );
+  if (focused) listBox.querySelector<HTMLElement>(`[data-id="${CSS.escape(focused)}"]`)?.focus();
+}
+listBtn.addEventListener('click', () => {
+  togglePanel('list', listBox);
+  void refreshList();
+});
+api.onOverviewChanged(() => void refreshList());
+void refreshList();
 
 // ---------- name box (menu: 캐릭터 > 이름 바꾸기) ----------
 const nameForm = $<HTMLFormElement>('name-form');
@@ -393,7 +526,7 @@ form.addEventListener('submit', async (e) => {
   }
   if (!q) return;
   input.value = '';
-  showChanges(false);
+  showPanel('log');
   if (isWork && termId) {
     working = true;
     refreshSend();
@@ -422,11 +555,14 @@ form.addEventListener('submit', async (e) => {
 });
 
 // ---------- open / close ----------
-api.onOpenChat((rename) => {
-  void loadTerm(termSelect.value || 'auto');
-  nameForm.hidden = !rename;
-  if (rename) nameInput.value = petName;
-  setTimeout(() => (rename ? nameInput : input).focus(), 50);
+api.onOpenChat(({ panel, id }) => {
+  if (panel === 'changes' || panel === 'list') showPanel(panel);
+  void loadTerm(id ?? selected);
+  void refreshList();
+  nameForm.hidden = panel !== 'name';
+  if (panel === 'name') nameInput.value = petName;
+  if (panel === 'work') showWork(true);
+  setTimeout(() => (panel === 'name' ? nameInput : panel === 'work' ? workInput : input).focus(), 50);
 });
 api.onCloseChat(() => api.termClose());
 document.addEventListener('keydown', (e) => {

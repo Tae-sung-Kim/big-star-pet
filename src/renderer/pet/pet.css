@@ -93,7 +93,8 @@ body {
 }
 
 /* ---------- permission card (SPEC 4-12) ---------- */
-#card {
+#card,
+#offer {
   display: none;
   position: absolute;
   left: 50%;
@@ -108,18 +109,22 @@ body {
   font-size: 14px;
   z-index: 6;
 }
-.has-card #card {
+.has-card #card,
+.has-offer:not(.has-card) #offer {
   display: block;
 }
-.has-card #bubble {
+.has-card #bubble,
+.has-offer #bubble {
   display: none;
 }
-#card-head {
+#card-head,
+#offer-head {
   display: flex;
   justify-content: space-between;
   gap: 8px;
 }
-#card-title {
+#card-title,
+#offer-title {
   flex: 1;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -128,7 +133,8 @@ body {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
-#card-close {
+#card-close,
+#offer-close {
   flex: none;
   align-self: flex-start;
   padding: 0 4px;
@@ -139,7 +145,8 @@ body {
   line-height: 1;
   cursor: pointer;
 }
-#card-detail {
+#card-detail,
+#offer-detail {
   max-height: 130px;
   margin: 8px 0;
   padding: 7px;
@@ -195,6 +202,7 @@ body {
   color: #666;
 }
 #card-reason,
+#offer-msg,
 #card-questions .other {
   width: 100%;
   margin-bottom: 8px;
@@ -226,11 +234,13 @@ body {
 #card-always[hidden] {
   display: none;
 }
-#card-buttons {
+#card-buttons,
+#offer-buttons {
   display: flex;
   gap: 8px;
 }
-#card-buttons button {
+#card-buttons button,
+#offer-buttons button {
   flex: 1;
   padding: 7px;
   border: 1px solid #a65f00;
@@ -241,14 +251,52 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
-#card-buttons #card-allow {
+#card-buttons #card-allow,
+#offer-buttons #offer-go {
   background: #a65f00;
   color: #fff;
 }
 #card-always:disabled,
-#card-buttons button:disabled {
+#card-buttons button:disabled,
+#offer-buttons button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* commit card (SPEC 4-13) */
+#offer {
+  background: #eefbea;
+  color: #1f5a24;
+}
+#offer-detail {
+  max-height: 90px;
+}
+#offer #offer-msg {
+  display: block;
+  border-color: #7fb884;
+  resize: none;
+}
+#offer-note {
+  max-height: 72px;
+  overflow-y: auto;
+  color: #c62828;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#offer-note:not(:empty) {
+  margin-bottom: 8px;
+}
+#offer-buttons button {
+  border-color: #2e7d32;
+  color: #2e7d32;
+}
+#offer-buttons #offer-go {
+  background: #2e7d32;
+  color: #fff;
+}
+#offer #offer-msg[hidden],
+#offer-go[hidden] {
+  display: none;
 }
 
 /* ---------- status colors (SPEC 4-4) ---------- */

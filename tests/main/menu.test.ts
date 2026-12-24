@@ -8,7 +8,6 @@ const actions = (): MenuActions => ({
   openChat: vi.fn(),
   openGeneral: vi.fn(),
   setCharacter: vi.fn(),
-  rename: vi.fn(),
   setScale: vi.fn(),
   setOption: vi.fn(),
   openDevTools: vi.fn(),
@@ -36,6 +35,9 @@ describe('buildMenuTemplate', () => {
       '마지막 신호: 아직 없음',
       '─',
       '질문하기 (캐릭터 더블클릭)',
+      '새 작업',
+      '작업 목록',
+      '변경·커밋',
       'Claude 새 채팅 열기',
       '─',
       '캐릭터',
@@ -131,6 +133,8 @@ describe('buildMenuTemplate', () => {
       false,
     );
     click(t.find((i) => i.label === '종료'));
+    click(t.find((i) => i.label === '변경·커밋'));
+    expect(a.openChat).toHaveBeenLastCalledWith('changes');
     expect(a.setCharacter).toHaveBeenCalledWith('potato');
     expect(a.setScale).toHaveBeenCalledWith(0.55);
     expect(a.setOption).toHaveBeenCalledWith('chatter', false);

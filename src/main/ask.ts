@@ -54,7 +54,7 @@ export function buildAsk(
 
 /** Windows runs through the shell (claude.cmd); only our own fixed strings are on this line. */
 export const windowsCommand = (args: string[]): string =>
-  `claude ${args.map((a) => (/[\s"']/.test(a) ? `"${a.replace(/"/g, '')}"` : a)).join(' ')}`;
+  `claude ${args.map((a) => (!a || /[\s"']/.test(a) ? `"${a.replace(/"/g, '')}"` : a)).join(' ')}`;
 
 // ---------- pure: output ----------
 export function parseAskOutput(

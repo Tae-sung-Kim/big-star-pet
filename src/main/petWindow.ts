@@ -1,7 +1,7 @@
 // Pet window: create, size/position, show/hide, scale, drag (SPEC 4-1, 4-2).
 import { join } from 'node:path';
 import { SCALE_MAX, SCALE_MIN } from '@shared/config';
-import { type IncomingState, IPC, type PermissionCard, type PetSettings } from '@shared/types';
+import { type CommitOffer, type IncomingState, IPC, type PermissionCard, type PetSettings } from '@shared/types';
 import { BrowserWindow, screen } from 'electron';
 import { characterInfo, config, save } from './config';
 
@@ -9,10 +9,13 @@ const W = 220; // window size at scale 1
 const H = 250;
 const CARD_W = 320; // room for the permission card above the pet
 const CARD_H = 580;
+const OFFER_H = 440; // the commit card is shorter: cover less of the screen
 const CARD_MIN_SCALE = 0.75; // the command must be readable even on a tiny pet
 
 let win: BrowserWindow | null = null;
 let requests: PermissionCard[] = [];
+let offers: CommitOffer[] = [];
+let cardH = 0; // 0 = no card
 let pos = { x: 0, y: 0 }; // top-left of the pet-only area; the window is larger while a card shows
 
 const alive = (): BrowserWindow | null => (win && !win.isDestroyed() ? win : null);
@@ -26,10 +29,10 @@ function petSize() {
 /** Window bounds and zoom: the pet area, grown upwards and sideways (but kept on screen) while a card shows. */
 function windowBounds() {
   const { w, h, sc } = petSize();
-  if (!requests.length) return { ...pos, width: w, height: h, zoom: sc };
+  if (!cardH) return { ...pos, width: w, height: h, zoom: sc };
   const zoom = Math.max(sc, CARD_MIN_SCALE);
   const width = Math.round(CARD_W * zoom);
-  const height = Math.round(CARD_H * zoom);
+  const height = Math.round(cardH * zoom);
   const { workArea: a } = screen.getDisplayMatching({ ...pos, width: w, height: h });
   const x = Math.round(pos.x + (w - width) / 2);
   const y = pos.y + h - height;
@@ -124,6 +127,7 @@ export function createPetWindow(opts: { initialState: () => IncomingState | null
     sendCharacter();
     sendSettings();
     sendToPet(IPC.requests, requests);
+    sendToPet(IPC.offers, offers);
     const s = opts.initialState();
     if (s) sendState(s);
     showPet(); // always appear when the app starts
@@ -167,11 +171,23 @@ function moveTo(x: number, y: number): void {
 }
 
 export function setRequests(list: PermissionCard[]): void {
-  const resize = !list.length !== !requests.length;
-  if (resize) stopDrag(); // the drag loop keeps the old window size
   requests = list;
-  if (resize) layout();
+  fitCard();
   sendToPet(IPC.requests, list);
+}
+
+export function setOffers(list: CommitOffer[]): void {
+  offers = list;
+  fitCard();
+  sendToPet(IPC.offers, list);
+}
+
+function fitCard(): void {
+  const h = requests.length ? CARD_H : offers.length ? OFFER_H : 0;
+  if (h === cardH) return;
+  stopDrag(); // the drag loop keeps the old window size
+  cardH = h;
+  layout();
 }
 
 /** Resize keeping the feet (bottom center) in place. */

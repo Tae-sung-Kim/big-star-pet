@@ -1,6 +1,6 @@
 // Right-click / tray menu (SPEC 4-3). Pure: config + context → template. No Electron runtime import.
 
-import type { CharacterId, Config, PetState } from '@shared/types';
+import type { CharacterId, ChatPanel, Config, PetState } from '@shared/types';
 import type { MenuItemConstructorOptions } from 'electron';
 
 export const HIDE_SHORTCUT = 'CommandOrControl+Alt+M'; // Ctrl+Alt+M (Win) / Cmd+Option+M (Mac)
@@ -22,10 +22,9 @@ const SCALES: [string, number][] = [
 export type OptionKey = 'notify' | 'popOnAlert' | 'fun' | 'reactions' | 'season' | 'chatter' | 'alwaysOnTop';
 
 export interface MenuActions {
-  openChat(): void;
+  openChat(panel?: ChatPanel): void;
   openGeneral(): void;
   setCharacter(id: CharacterId): void;
-  rename(): void;
   setScale(scale: number): void;
   setOption(key: OptionKey, on: boolean): void;
   openDevTools(): void;
@@ -66,6 +65,9 @@ export function buildMenuTemplate(cfg: Config, ctx: MenuContext, a: MenuActions)
     { label: ctx.lastSignal, enabled: false },
     sep,
     { label: '질문하기 (캐릭터 더블클릭)', click: () => a.openChat() },
+    { label: '새 작업', click: () => a.openChat('work') },
+    { label: '작업 목록', click: () => a.openChat('list') },
+    { label: '변경·커밋', click: () => a.openChat('changes') },
     { label: 'Claude 새 채팅 열기', click: () => a.openGeneral() },
     sep,
     {
@@ -89,7 +91,7 @@ export function buildMenuTemplate(cfg: Config, ctx: MenuContext, a: MenuActions)
           }),
         ),
         sep,
-        { label: '이름 바꾸기…', click: () => a.rename() },
+        { label: '이름 바꾸기…', click: () => a.openChat('name') },
       ],
     },
     {
