@@ -4,9 +4,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJsonAtomic } from './files';
 import { paths } from './paths';
-import type { PermissionBehavior, PermissionCard } from './types';
-
-export const WAIT_MS = 60_000;
+import { type PermissionBehavior, type PermissionCard, WAIT_MS } from './types';
 
 const file = (id: string): string => join(paths.requests(), `${id}.json`);
 const answerFile = (id: string): string => join(paths.requests(), `${id}.answer`);

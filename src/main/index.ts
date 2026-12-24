@@ -1,14 +1,16 @@
 // App entry: single instance, PATH fix, pet + chat windows, tray, shortcut, 250ms polling of state.json / command.json.
 import { mkdirSync, rmSync } from 'node:fs';
+import { cleanName } from '@shared/config';
 import { readJson, writeJsonAtomic } from '@shared/files';
 import { paths, petHome } from '@shared/paths';
 import { answerRequest, listRequests } from '@shared/requests';
+import { takeStates } from '@shared/states';
 import { type IncomingState, IPC, type PetState } from '@shared/types';
 import { app, globalShortcut, Menu } from 'electron';
 import { cancelAsk, fixPath, openGeneral } from './ask';
 import { openChat, resetChat, sendToChat, setChatAlwaysOnTop, startAutoFollow } from './chatWindow';
 import { commandPoller } from './commands';
-import { config, save } from './config';
+import { characterInfo, config, save } from './config';
 import { autoStart, claudeConnected, setAutoStart, setClaudeConnected } from './hooks';
 import { registerIpc } from './ipc';
 import { buildMenuTemplate, lastSignalLabel, type MenuActions } from './menu';
@@ -33,7 +35,7 @@ import { createTray, registerShortcut } from './tray';
 
 if (!app.requestSingleInstanceLock()) app.quit();
 // Windows needs an app id to show notifications: the installer's appId (electron-builder.yml), or the binary in dev.
-if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.claudepet.app' : process.execPath);
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.bigstarpet.app' : process.execPath);
 app.on('second-instance', () => showPet()); // launched again → just show the pet
 
 let lastState: PetState | null = null;
@@ -54,14 +56,22 @@ const showChat = (): void => {
   void openChat();
 };
 
+const characterChanged = (): void => {
+  save();
+  sendCharacter();
+  sendToChat(IPC.character, characterInfo());
+};
+
 const actions: MenuActions = {
   openChat: showChat,
   openGeneral: () => void openGeneral(''),
   setCharacter: (id) => {
     config.character = id;
-    save();
-    sendCharacter(id);
-    sendToChat(IPC.character, id);
+    characterChanged();
+  },
+  rename: () => {
+    showPet();
+    void openChat(true);
   },
   setScale: setPetScale,
   setOption: (key, on) => {
@@ -96,7 +106,7 @@ const buildMenu = (): Menu =>
 
 function startPolling(): void {
   const pollCommand = commandPoller({ show: showPet, hide: hidePet, toggle: togglePet, reset: resetAll });
-  let seenTs = lastState?.ts ?? 0;
+  takeStates(); // left over from a crash: too old to react to
   let seenIds: string[] = [];
   setInterval(() => {
     pollCommand();
@@ -107,14 +117,13 @@ function startPolling(): void {
       if (!isPetVisible() && config.popOnAlert && ids.some((id) => !seenIds.includes(id))) showPet();
       seenIds = ids;
     }
-    const s = readState();
-    if (!s || s.ts === seenTs) return;
-    seenTs = s.ts;
-    lastState = s;
-    sendState(s as IncomingState);
-    notifyState(s, config.notify, showPet);
-    // pop up when Claude needs you, even if hidden
-    if (!isPetVisible() && config.popOnAlert && (s.state === 'waiting' || s.state === 'done')) showPet();
+    for (const s of takeStates()) {
+      lastState = s;
+      sendState(s as IncomingState);
+      notifyState(s, config.notify, showPet);
+      // pop up when Claude needs you, even if hidden
+      if (!isPetVisible() && config.popOnAlert && (s.state === 'waiting' || s.state === 'done')) showPet();
+    }
   }, 250);
 }
 
@@ -133,6 +142,10 @@ void app.whenReady().then(() => {
     },
     openChat: showChat,
     resetAll,
+    setName: (name) => {
+      config.petName = cleanName(name);
+      characterChanged();
+    },
     answerRequest: (id, behavior) => {
       const now = Date.now();
       if (answerRequest(id, behavior, now)) {

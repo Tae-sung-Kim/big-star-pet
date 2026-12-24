@@ -1,7 +1,6 @@
-// Claude Code hook entry: stdin JSON → ~/.claude-pet/state.json (+ sessions.json).
+// Claude Code hook entry: stdin JSON → ~/.big-star-pet/state.json (+ sessions.json).
 // Must print nothing, always exit 0, and finish within 3s. Only PermissionRequest may wait and print (permission.ts).
-import { writeJsonAtomic } from '@shared/files';
-import { paths } from '@shared/paths';
+import { publishState } from '@shared/states';
 import { buildState, type HookInput } from './decide';
 import { clearAnswered, waitForPet } from './permission';
 import { recordSession } from './sessions';
@@ -20,7 +19,7 @@ function handle(raw: string): boolean {
   const now = Date.now();
   const state = buildState(d, now, process.argv[2] ?? '');
   if (!state) return false;
-  writeJsonAtomic(paths.state(), state);
+  publishState(state);
   if (d.session_id && d.transcript_path) {
     recordSession(
       d.session_id,
@@ -33,7 +32,7 @@ function handle(raw: string): boolean {
 }
 
 // Questions the pet itself sends to `claude -p`: the pet shows those states on its own.
-if (process.env.CLAUDE_PET_ASK) done();
+if (process.env.BIG_STAR_PET_ASK) done();
 
 const limit = setTimeout(done, 3000).unref(); // if stdin never closes, don't hang Claude Code
 let input = '';

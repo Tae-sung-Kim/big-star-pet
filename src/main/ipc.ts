@@ -12,6 +12,7 @@ export function registerIpc(h: {
   showMenu: () => void;
   openChat: () => void;
   resetAll: () => void;
+  setName: (name: string) => void;
   answerRequest: (id: string, behavior: PermissionBehavior) => void;
 }): void {
   // pet window
@@ -28,6 +29,7 @@ export function registerIpc(h: {
   // chat window
   ipcMain.on(IPC.chatClose, closeChat);
   ipcMain.on(IPC.resetAll, h.resetAll);
+  ipcMain.on(IPC.setName, (_e, name: unknown) => h.setName(String(name ?? '')));
   // chat → pet: react while a question is being answered (not recorded as a terminal session)
   ipcMain.on(IPC.petState, (_e, state: unknown) => {
     if (STATES.includes(state as PetStateName)) {

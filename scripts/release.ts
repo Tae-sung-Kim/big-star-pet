@@ -1,6 +1,6 @@
 // pnpm release: zips for sharing, in dist/
-//   Claude-Pet-<ver>.zip         installer(s) built on this OS + INSTALL.md + README.md
-//   Claude-Pet-<ver>-source.zip  what's needed to `pnpm install && pnpm dist` on another OS (no node_modules/out/reference)
+//   big-star-pet-<ver>.zip         installer(s) built on this OS + INSTALL.md + README.md
+//   big-star-pet-<ver>-source.zip  what's needed to `pnpm install && pnpm dist` on another OS (no node_modules/out/reference)
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -9,7 +9,7 @@ const root = resolve('.'); // pnpm runs scripts from the project root
 const dist = join(root, 'dist');
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };
 
-const INSTALLERS = ['Claude Pet Setup.exe', 'Claude Pet.dmg'];
+const INSTALLERS = ['big-star-pet Setup.exe', 'big-star-pet.dmg'];
 const SOURCE = [
   'src',
   'scripts',
@@ -54,11 +54,11 @@ mkdirSync(stage, { recursive: true });
 for (const f of [...found.map((n) => join(dist, n)), join(root, 'INSTALL.md'), join(root, 'README.md')]) {
   copyFileSync(f, join(stage, f.split(/[\\/]/).pop() as string));
 }
-zip(join(dist, `Claude-Pet-${version}.zip`), stage, [...found, 'INSTALL.md', 'README.md']);
+zip(join(dist, `big-star-pet-${version}.zip`), stage, [...found, 'INSTALL.md', 'README.md']);
 rmSync(stage, { recursive: true, force: true });
 
 zip(
-  join(dist, `Claude-Pet-${version}-source.zip`),
+  join(dist, `big-star-pet-${version}-source.zip`),
   root,
   SOURCE.filter((f) => existsSync(join(root, f))),
 );

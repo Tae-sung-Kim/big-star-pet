@@ -1,4 +1,4 @@
-# Claude Pet
+# big-star-pet
 
 Claude Code가 일하는 상태에 맞춰 움직이는 데스크톱 펫이에요.
 생각 중이면 갸웃하고, 일하면 통통 뛰고, 허락이 필요하면 손을 흔들고, 끝나면 점프해요.
@@ -17,7 +17,7 @@ Windows와 macOS에서 동작해요.
 
 ### 설치 파일로 (권장)
 
-1. `Claude Pet Setup.exe`(Windows) 또는 `Claude Pet.dmg`(macOS)를 실행해요.
+1. `big-star-pet Setup.exe`(Windows) 또는 `big-star-pet.dmg`(macOS)를 실행해요.
    - 서명이 없는 앱이라 Windows는 SmartScreen에서 "추가 정보 > 실행", macOS는 처음 한 번 우클릭 > 열기가 필요해요.
 2. 펫을 우클릭 → `설정 > Claude Code 연결 (hooks 설치)` 체크
 3. 이미 켜져 있던 Claude Code는 껐다가 다시 켜요.
@@ -71,6 +71,10 @@ pnpm run check   # 연결이 안 되면 무엇이 문제인지 알려줘요
 | `git commit` | 꽃가루 |
 | `git push` | 로켓 |
 
+### 이름 바꾸기
+
+펫 우클릭 → `캐릭터` → `이름 바꾸기…`에서 원하는 이름(12자까지)을 지어 주세요. 비워 두면 원래 이름으로 돌아가요.
+
 ### 알림
 
 허락이 필요하면 펫 위에 뜨는 카드에서 바로 `허용` / `거절`할 수 있어요. 터미널에서 답해도 돼요.
@@ -90,14 +94,14 @@ pnpm run check   # 연결이 안 되면 무엇이 문제인지 알려줘요
 | `pnpm verify` | 타입 검사 + 린트 + 테스트 + 빌드 |
 | `pnpm run shortcut` | 바탕화면 바로가기 만들기 (소스로 쓸 때, 터미널 없이 실행) |
 | `pnpm dist` | 설치 파일 만들기 (지금 OS용) |
-| `pnpm release` | `pnpm dist` 다음에 실행. 배포용 zip 2개 (`dist/Claude-Pet-<버전>.zip`, `-source.zip`) |
+| `pnpm release` | `pnpm dist` 다음에 실행. 배포용 zip 2개 (`dist/big-star-pet-<버전>.zip`, `-source.zip`) |
 
 ## 지우는 법
 
 1. **먼저** 펫 메뉴에서 `설정 > Claude Code 연결` 체크를 풀어요 (소스 실행이면 `pnpm run remove`).
    이걸 안 하면 Claude Code가 없어진 파일을 실행하려다 hook 오류를 보여줘요.
 2. 앱을 지워요 (Windows: 설정 > 앱, macOS: 응용 프로그램 폴더에서 휴지통으로).
-3. 펫 설정까지 지우려면 `~/.claude-pet` 폴더를 지워요.
+3. 펫 설정까지 지우려면 `~/.big-star-pet` 폴더를 지워요.
 
 hooks를 설치하거나 지울 때마다 `~/.claude/settings.json.bak-<시각>` 백업이 생겨요.
 기존 statusLine 등 다른 설정은 건드리지 않아요.

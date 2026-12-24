@@ -8,6 +8,7 @@ const actions = (): MenuActions => ({
   openChat: vi.fn(),
   openGeneral: vi.fn(),
   setCharacter: vi.fn(),
+  rename: vi.fn(),
   setScale: vi.fn(),
   setOption: vi.fn(),
   openDevTools: vi.fn(),
@@ -56,6 +57,8 @@ describe('buildMenuTemplate', () => {
       '크기: 작게',
       '크기: 보통',
       '크기: 크게',
+      '─',
+      '이름 바꾸기…',
     ]);
     expect(labels(sub(build(), '설정'))).toEqual([
       'Claude Code 연결 (hooks 설치)',

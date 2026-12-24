@@ -8,7 +8,7 @@ v1(`reference/`)에서 실제로 동작을 확인한 내용을 정리한 문서�
 ## 1. 전체 구조
 
 ```
-Claude Code ──hook(node)──▶ ~/.claude-pet/state.json ──(250ms 폴링)──▶ Electron main ──IPC──▶ 펫 창 / 채팅창
+Claude Code ──hook(node)──▶ ~/.big-star-pet/state.json ──(250ms 폴링)──▶ Electron main ──IPC──▶ 펫 창 / 채팅창
             └─ 대화 기록 ~/.claude/projects/**/*.jsonl ──(500ms 꼬리 읽기)──▶ main ──IPC──▶ 채팅창 Code 탭
 채팅창 질문 ──IPC──▶ main ──spawn `claude -p` (질문은 stdin)──▶ 답변 JSON
 ```
@@ -18,11 +18,12 @@ Claude Code ──hook(node)──▶ ~/.claude-pet/state.json ──(250ms 폴�
 
 ## 2. 데이터 폴더와 파일
 
-기본 위치: `~/.claude-pet/` (테스트에서는 `CLAUDE_PET_HOME`으로 바꿈)
+기본 위치: `~/.big-star-pet/` (테스트에서는 `BIG_STAR_PET_HOME`으로 바꿈)
 
 | 파일 | 쓰는 쪽 | 내용 |
 |---|---|---|
-| `state.json` | hook | 마지막 상태 1건 (아래 형식). 임시 파일에 쓰고 rename (원자적) |
+| `events/<ts>-<pid>.json` | hook | 상태 신호 1건 (state.json과 같은 형식). main이 순서대로 읽고 지움. 펫이 꺼져 있으면 안 씀 |
+| `state.json` | hook | 마지막 상태 1건, 앱을 켤 때 첫 상태로 사용 (아래 형식). 임시 파일에 쓰고 rename (원자적) |
 | `sessions.json` | hook | 세션별 대화 파일 위치. 최근 15개만 유지 |
 | `pet-sessions.json` | main | 펫이 만든 대화 ID 목록(최대 200). Code 탭 목록에서 숨김 |
 | `config.json` | main | 앱 설정 (아래) |
@@ -53,6 +54,7 @@ interface PetState {
   x: null, y: null,               // 펫 창 위치
   petScale: 0.75,                 // 0.4 ~ 1.4
   character: 'tofu',
+  petName: '',                    // 빈 값 = 캐릭터 이름. 한 줄, 최대 12자
   alwaysOnTop: true, popOnAlert: true, hidden: false,
   fun: true, chatter: true, notify: true, reactions: true, season: true,
   chatX: null, chatY: null, chatW: 380, chatH: 560,
@@ -67,21 +69,21 @@ interface PetState {
 
 ### 3-1. 설치 (install-hooks)
 - 대상: `~/.claude/settings.json` (테스트: `CLAUDE_CONFIG_DIR`)
-- 등록 이벤트: `SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Notification, Stop, SubagentStop, PreCompact, SessionEnd`
-  (이 10개만. 모르는 이벤트 키를 넣으면 Claude Code가 설정을 거부할 수 있음)
+- 등록 이벤트: `SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest, Notification, Stop, SubagentStop, PreCompact, SessionEnd`
+  (이 11개만. 모르는 이벤트 키를 넣으면 Claude Code가 설정을 거부할 수 있음)
 - 각 그룹: `{ hooks: [{ type: 'command', command: 'node "<hook 절대경로, / 구분>"', timeout: 5 }] }` (`PermissionRequest`만 `timeout: 65`)
-  `PreToolUse`, `PostToolUse`만 `matcher: '*'`
+  `PreToolUse`, `PostToolUse`, `PostToolUseFailure`만 `matcher: '*'`
 - 바꾸기 전에 `settings.json.bak-<ISO시간>` 백업
-- **멱등**: 기존 펫 hook(명령에 `claude-pet`과 `hook` 포함, v1 포함)을 먼저 지우고 다시 넣는다. 다른 hook은 그대로.
+- **멱등**: 기존 펫 hook(명령에 `big-star-pet` 또는 예전 이름 `claude-pet`과 `hook` 포함)을 먼저 지우고 다시 넣는다. 다른 hook은 그대로.
 - settings.json이 깨진 JSON이면 아무것도 바꾸지 않고 에러 종료.
 - `--remove`: 펫 hook만 제거. hooks가 비면 `hooks` 키 삭제.
-- **statusLine**: 절대 추가/변경하지 않는다. 단, 현재 statusLine 명령에 `claude-pet`이 들어 있으면(v1이 바꿔놓은 것)
+- **statusLine**: 절대 추가/변경하지 않는다. 단, 현재 statusLine 명령에 펫 이름이 들어 있으면(v1이 바꿔놓은 것)
   가장 오래된 백업부터 찾아서 펫 것이 아닌 statusLine을 복원하고, 없으면 statusLine 키를 지운다.
 - 끝나면 "이미 켜져 있는 Claude Code는 껐다 켜야 적용" 안내.
 
 ### 3-2. hook 실행
-- stdin JSON을 읽어 `decide()` → state.json 기록 → sessions.json 갱신.
-- 환경 변수 `CLAUDE_PET_ASK`가 있으면 **바로 exit 0** (펫이 직접 띄운 `claude -p`는 무시).
+- stdin JSON을 읽어 `decide()` → events/ + state.json 기록 → sessions.json 갱신.
+- 환경 변수 `BIG_STAR_PET_ASK`가 있으면 **바로 exit 0** (펫이 직접 띄운 `claude -p`는 무시).
 - 출력 없음, 항상 exit 0, 3초 타임아웃 (`setTimeout(exit, 3000).unref()`). 예외: `PermissionRequest` (3-6).
 - `decide()`는 순수 함수로 만들고 아래 표 전체를 단위 테스트한다.
 
@@ -96,7 +98,7 @@ interface PetState {
 | PreToolUse | working | 도구별 문구 (3-4) / 리액션이면 리액션 문구 |
 | PostToolUse 성공 | working | 도구별 완료 문구 (3-4) / 리액션이면 리액션 문구 |
 | PostToolUse 실패 | error | `실패: <도구> → 다른 방법 찾는 중` |
-| PostToolUseFailure | error | `실패: <도구> → 다른 방법 찾는 중` |
+| PostToolUseFailure (실패한 도구는 이 이벤트로 옴) | error | `실패: <도구> → 다른 방법 찾는 중` / 테스트 명령이면 despair 리액션 |
 | PermissionRequest | waiting | `허락 필요: <도구> 실행해도 될까요?` |
 | PermissionRequest (AskUserQuestion, ExitPlanMode) | waiting | `확인 필요: 터미널을 봐 주세요` |
 | Notification (permission to use X) | waiting | `허락 필요: X 실행해도 될까요?` |
@@ -145,8 +147,8 @@ interface PetState {
 | PostToolUse | `git commit` 성공, 출력에 `nothing to commit` 없음 | confetti | working | `커밋 완료! 축하해요 🎉` |
 | PostToolUse | `git push` 성공 | rocket | working | `푸시 완료! 슝~` |
 
-- 테스트 명령 정규식 (v1):
-  `/\b(npm|pnpm|yarn|bun)\s+(run\s+)?test\b|\b(jest|vitest|pytest|mocha|playwright test|go test|cargo test|phpunit|rspec)\b|--run-tests|\btest\b.*\.(gd|py|js|ts)\b/i`
+- 테스트 명령 정규식 (파일 이름에 test가 있으면 실행 명령일 때만):
+  `/\b(npm|pnpm|yarn|bun)\s+(run\s+)?test\b|\b(jest|vitest|pytest|mocha|playwright test|go test|cargo test|phpunit|rspec)\b|--run-tests|\b(node|deno|bun|tsx|ts-node|python3?|py|godot)\b.*\btest\b.*\.(gd|py|js|ts)\b/i`
 - 실패 판단: 도구 실패 또는 출력(stdout/stderr/output/error 합친 것)에
   `/\b[1-9]\d*\s+(failed|failing|errors?)\b|\bFAIL(ED)?\b|Tests?:\s+\d+ failed|npm ERR!|error Command failed/i`
 
@@ -155,7 +157,7 @@ interface PetState {
 - 기다리는 동안에도 터미널에서 답할 수 있고, 먼저 답한 쪽이 적용된다.
 - 펫이 꺼져 있거나(`app.pid`), `AskUserQuestion` / `ExitPlanMode`이면 기다리지 않는다 → 터미널에서 답한다.
 - 터미널에서 먼저 답해도 Claude Code는 hook을 끝내지 않는다. 그래서 같은 세션의 다음 이벤트가 요청 파일을 지운다:
-  `PostToolUse`는 도구와 입력이 같은 요청만, `UserPromptSubmit` / `Stop` / `SessionEnd`는 그 세션 전부.
+  `PostToolUse` / `PostToolUseFailure`는 도구와 입력이 같은 요청만, `UserPromptSubmit` / `Stop` / `SessionEnd`는 그 세션 전부.
 - 요청마다 파일이 따로라서 여러 세션이 동시에 물어봐도 섞이지 않는다.
 
 ---
@@ -192,6 +194,8 @@ Claude 새 채팅 열기
 캐릭터 ▸  두부 / 감자 / 라떼 / 코딱이 / 뿌직이 / 킁킁이 (라디오)
           ─
           크기: 작게(0.55) / 보통(0.75) / 크게(1.0) (라디오)
+          ─
+          이름 바꾸기…                    (채팅창 위쪽에 이름 칸, 5-2)
 설정 ▸    Claude Code 연결 (hooks 설치)   (체크박스, SPEC 9)
           컴퓨터 켜면 자동 실행           (체크박스, 개발 모드에서는 비활성)
           ─
@@ -230,7 +234,7 @@ Claude 새 채팅 열기
 | done 8초 후 | idle (말풍선 숨김) |
 | error 4초 후 | working `이어서 진행 중` |
 | idle 5분 | sleep `쿨쿨...` (말풍선 4초 후 숨김) |
-| working/thinking인데 10분 동안 신호 없음 | idle |
+| working/thinking/waiting인데 10분 동안 신호 없음 | idle |
 | 받은 상태가 10분보다 오래된 working/thinking/waiting | idle로 처리 |
 
 ### 4-6. 여러 터미널 / 경과 시간
@@ -320,7 +324,7 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 **캐릭터 변경 시**: `안녕하세요! 저는 <이름>야`
 
 ### 4-12. 허락 카드
-- 요청이 있으면 말풍선 대신 카드: `[프로젝트] 허락 필요: <도구>` + 입력 전체(넘치면 스크롤) + `거절` / `허용`.
+- 요청이 있으면 말풍선 대신 카드: `[프로젝트] 허락 필요: <도구>` + 입력 전체(넘치면 스크롤) + 남은 시간(`n초`) + `거절` / `허용`.
 - 여러 건이면 오래된 것부터 하나씩, 제목 뒤에 ` (외 n건)`. 카드가 바뀌면 0.6초 동안 버튼을 잠근다 (더블클릭으로 다음 요청을 허용하는 것 방지).
 - 카드가 있는 동안만 창이 위·옆으로 커지고(화면 안으로 보정), 배율은 최소 0.75.
 - 누르면 working `이어서 진행 중`. 다른 세션의 신호가 와도 카드는 남는다.
@@ -342,6 +346,8 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 ### 5-2. 위쪽 바
 대화 선택 셀렉트 · `브라우저로 ↗` · `초기화` · `×`
 - 셀렉트: 필요한 만큼만 (110~190px), 버튼은 오른쪽 정렬.
+- 메뉴 `이름 바꾸기…`로 열면 위쪽 바 아래에 이름 칸. Enter 저장, Esc 닫기, 비우면 캐릭터 이름.
+  이름은 캐릭터를 바꿔도 유지되고, 인사말과 `생각 중` 문구에 받침에 맞는 조사로 들어간다.
 - 탭은 없다. 채팅 창 = Code 탭(5-4) 하나. (예전 Claude 탭은 실제로는 Claude Code `-p`라서
   웹/앱 대화 기록·메모리가 없어 삭제함. 일반 질문은 5-3으로 Claude 웹/앱에 넘긴다.)
 - 아래 입력창 안내: `터미널 대화 보고 물어보기 (Shift+Enter 줄바꿈)`
@@ -394,7 +400,7 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 
 ### 5-5. 질문 공통
 - 질문은 **stdin**으로 전달. Windows는 `shell: true`로 `claude`(.cmd 대응), 명령줄엔 고정 인자만.
-- env에 `CLAUDE_PET_ASK=1`.
+- env에 `BIG_STAR_PET_ASK=1`.
 - 앱을 바로가기로 켜면 PATH가 부족할 수 있음 → 시작할 때 PATH 보강:
   macOS는 로그인 셸에서 `$PATH` 읽기 + `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.npm-global/bin`.
   Windows는 `~/.local/bin`, `%APPDATA%/npm`.
@@ -448,7 +454,7 @@ CSS 가운데 정렬 성공하면 소원 비세요 / 테스트 코드는 짜셨�
 | `show` / `hide` / `toggle` / `reset` | command.json 기록 (main이 250ms 폴링으로 처리) |
 
 ## 9. 설치 파일 / 자동 실행 (v2에서 새로)
-- electron-builder: Windows nsis(`Claude Pet Setup.exe`), macOS dmg. 앱 이름 `Claude Pet`.
+- electron-builder: Windows nsis(`big-star-pet Setup.exe`), macOS dmg. 앱 이름 `big-star-pet`.
 - hook 파일은 asar 밖(`asarUnpack`)에 두고, 설치된 앱의 메뉴 `설정 ▸ Claude Code 연결`로 hooks 설치/제거 가능하게.
 - 자동 실행: `app.setLoginItemSettings({ openAtLogin })` — 설정 메뉴 체크박스 `컴퓨터 켜면 자동 실행`.
 - 개발 모드에서는 v1처럼 `pnpm run setup`으로 hook 설치.

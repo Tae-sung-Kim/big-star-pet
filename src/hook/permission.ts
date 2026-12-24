@@ -1,7 +1,7 @@
 // PermissionRequest: leave a request for the pet, wait for its button, hand the answer to Claude Code (SPEC 3-6).
 // The terminal prompt stays usable meanwhile; whichever answers first wins.
-import { addRequest, hasRequest, listRequests, petRunning, readAnswer, removeRequest, WAIT_MS } from '@shared/requests';
-import type { PermissionBehavior } from '@shared/types';
+import { addRequest, hasRequest, listRequests, petRunning, readAnswer, removeRequest } from '@shared/requests';
+import { type PermissionBehavior, WAIT_MS } from '@shared/types';
 import type { HookInput } from './decide';
 
 /** Allowing these also needs the user's choice (`updatedInput`), so they stay in the terminal. */
@@ -25,7 +25,7 @@ export const decisionOutput = (behavior: PermissionBehavior): string =>
 export function clearAnswered(d: HookInput, now: number): void {
   const event = d.hook_event_name ?? '';
   const all = ['UserPromptSubmit', 'Stop', 'SessionEnd'].includes(event);
-  if (!all && event !== 'PostToolUse') return;
+  if (!all && event !== 'PostToolUse' && event !== 'PostToolUseFailure') return;
   for (const r of listRequests(now)) {
     if (r.session !== d.session_id) continue;
     if (all || (r.tool === d.tool_name && r.detail === requestDetail(d.tool_input))) removeRequest(r.id);

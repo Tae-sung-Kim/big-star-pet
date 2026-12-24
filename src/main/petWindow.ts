@@ -1,9 +1,9 @@
 // Pet window: create, size/position, show/hide, scale, drag (SPEC 4-1, 4-2).
 import { join } from 'node:path';
 import { SCALE_MAX, SCALE_MIN } from '@shared/config';
-import { type CharacterId, type IncomingState, IPC, type PermissionCard, type PetSettings } from '@shared/types';
+import { type IncomingState, IPC, type PermissionCard, type PetSettings } from '@shared/types';
 import { BrowserWindow, screen } from 'electron';
-import { config, save } from './config';
+import { characterInfo, config, save } from './config';
 
 const W = 220; // window size at scale 1
 const H = 250;
@@ -65,7 +65,7 @@ function sendToPet(channel: string, ...args: unknown[]): void {
   alive()?.webContents.send(channel, ...args);
 }
 export const sendState = (s: IncomingState): void => sendToPet(IPC.state, s);
-export const sendCharacter = (id: CharacterId): void => sendToPet(IPC.character, id);
+export const sendCharacter = (): void => sendToPet(IPC.character, characterInfo());
 export function sendSettings(): void {
   const s: PetSettings = {
     fun: config.fun,
@@ -121,7 +121,7 @@ export function createPetWindow(opts: { initialState: () => IncomingState | null
     const w = alive();
     if (!w) return;
     w.webContents.setZoomFactor(windowBounds().zoom);
-    sendCharacter(config.character);
+    sendCharacter();
     sendSettings();
     sendToPet(IPC.requests, requests);
     const s = opts.initialState();

@@ -28,6 +28,7 @@ const api: PetApi = {
   openChat: send(IPC.chatOpen),
   // chat window
   onOpenChat: on(IPC.openChat),
+  setName: send(IPC.setName),
   onCloseChat: on(IPC.closeChat),
   onTermAppend: on(IPC.termAppend),
   onTermReload: on(IPC.termReload),

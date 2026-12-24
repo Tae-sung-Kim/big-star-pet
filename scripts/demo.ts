@@ -1,6 +1,5 @@
 // pnpm run demo: plays every state (3.5s each) so the pet can be checked without Claude Code.
-import { writeJsonAtomic } from '../src/shared/files';
-import { paths } from '../src/shared/paths';
+import { publishState } from '../src/shared/states';
 import type { PetState, PetStateName } from '../src/shared/types';
 
 const STEPS: [PetStateName, string][] = [
@@ -34,7 +33,7 @@ function next(): void {
     reaction: '',
     ts: Date.now(),
   };
-  writeJsonAtomic(paths.state(), s);
+  publishState(s);
   console.log(`→ ${state}: ${message}`);
   setTimeout(next, 3500);
 }

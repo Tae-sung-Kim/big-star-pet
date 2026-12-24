@@ -20,6 +20,12 @@ describe('normalizeConfig', () => {
     expect(normalizeConfig({ character: 'dragon' }).character).toBe('tofu');
   });
 
+  it('cleans the pet name', () => {
+    expect(normalizeConfig({ petName: '  큰\n별  이 ' }).petName).toBe('큰 별 이');
+    expect(normalizeConfig({ petName: '⭐'.repeat(20) }).petName).toBe('⭐'.repeat(12));
+    expect(normalizeConfig({ petName: 3 }).petName).toBe('');
+  });
+
   it('clamps petScale to 0.4 ~ 1.4', () => {
     expect(normalizeConfig({ petScale: 9 }).petScale).toBe(1.4);
     expect(normalizeConfig({ petScale: 0.1 }).petScale).toBe(0.4);
@@ -39,7 +45,7 @@ describe('loadConfig / saveConfig', () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'pet-cfg-'));
-    vi.stubEnv('CLAUDE_PET_HOME', dir);
+    vi.stubEnv('BIG_STAR_PET_HOME', dir);
   });
   afterEach(() => {
     vi.unstubAllEnvs();

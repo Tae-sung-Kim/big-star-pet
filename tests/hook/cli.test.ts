@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Runs the real hook entry (via tsx) against a temp CLAUDE_PET_HOME.
+// Runs the real hook entry (via tsx) against a temp BIG_STAR_PET_HOME.
 const ENTRY = resolve(import.meta.dirname, '../../src/hook/index.ts');
 let home: string;
 
 function run(stdin: string, env: Record<string, string> = {}) {
   return spawnSync(process.execPath, ['--import', 'tsx', ENTRY], {
     input: stdin,
-    env: { ...process.env, CLAUDE_PET_ASK: '', CLAUDE_PET_HOME: home, ...env },
+    env: { ...process.env, BIG_STAR_PET_ASK: '', BIG_STAR_PET_HOME: home, ...env },
     encoding: 'utf8',
     timeout: 10_000,
   });
@@ -41,8 +41,8 @@ describe('hook entry', () => {
     expect(ss.abc).toMatchObject({ transcript: '/t/abc.jsonl', project: 'game', cwd: '/dev/game', ended: false });
   });
 
-  it('writes nothing when CLAUDE_PET_ASK is set', () => {
-    const r = run(JSON.stringify({ hook_event_name: 'Stop' }), { CLAUDE_PET_ASK: '1' });
+  it('writes nothing when BIG_STAR_PET_ASK is set', () => {
+    const r = run(JSON.stringify({ hook_event_name: 'Stop' }), { BIG_STAR_PET_ASK: '1' });
     expect(r.status).toBe(0);
     expect(existsSync(join(home, 'state.json'))).toBe(false);
   });

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readJson } from '@shared/files';
 import { paths } from '@shared/paths';
 import { devHookPath } from './install';
-import { isPetHook, type Settings } from './settings';
+import { EVENTS, isPetHook, type Settings } from './settings';
 
 const ok = (m: string) => console.log(`  ✔ ${m}`);
 const info = (m: string) => console.log(`    ${m}`);
@@ -51,6 +51,11 @@ if (settings) {
     info('→ 이 폴더에서 pnpm run setup 실행');
   } else {
     ok(`등록된 이벤트 ${events.length}개: ${events.join(', ')}`);
+    const missing = EVENTS.filter((e) => !events.includes(e));
+    if (missing.length) {
+      bad(`빠진 이벤트 ${missing.length}개: ${missing.join(', ')}`);
+      info('→ 예전 버전으로 연결돼 있음. pnpm run setup 다시 실행');
+    }
     for (const p of hookFiles) {
       if (existsSync(p)) ok(`hook 파일 있음: ${p}`);
       else {
@@ -69,7 +74,7 @@ if (!existsSync(hookPath)) {
 } else {
   const r = spawnSync(process.execPath, [hookPath], {
     input: JSON.stringify({ hook_event_name: 'Stop', cwd: process.cwd() }),
-    env: { ...process.env, CLAUDE_PET_ASK: '' },
+    env: { ...process.env, BIG_STAR_PET_ASK: '' },
     timeout: 5000,
   });
   const s = readJson(paths.state()) as { ts?: number } | null;

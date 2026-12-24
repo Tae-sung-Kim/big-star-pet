@@ -14,6 +14,19 @@
 
 ---
 
+## 이름을 big-star-pet으로 변경 + 점검에서 나온 것 고침 + 펫 이름 (2026-12-24, 사람 요청)
+- 이름: 패키지·앱·설치 파일·appId(`com.bigstarpet.app`)·데이터 폴더(`~/.big-star-pet`)·환경 변수(`BIG_STAR_PET_*`) 모두 변경.
+  이 문서의 지난 기록과 `reference/`(v1)는 당시 이름 그대로 둠. setup은 예전 이름의 hook도 찾아서 교체함
+- git: https://github.com/Tae-sung-Kim/big-star-pet.git, 줄바꿈은 LF 고정(`.gitattributes`, Biome 때문)
+- 실패 신호 `PostToolUseFailure` 등록 (총 11개): 그동안 실제 실패는 이 이벤트로 와서 error / 테스트 실패 반응이 안 나왔음
+- 상태 신호를 `events/`에 한 건씩 → 여러 세션이 동시에 끝나도 안 놓침
+- `waiting`도 10분 뒤 idle, 테스트 파일을 읽기만 할 때 만세 안 함, `check`가 빠진 이벤트를 알려줌, settings.json 원자적 쓰기
+- 펫 이름 바꾸기 (메뉴 `캐릭터 > 이름 바꾸기…`), 허락 카드에 남은 시간
+- 삭제: `START.md`, `package.zip` (초기 안내문과 옛 소스 묶음)
+- 사람이 확인할 것:
+  - [ ] 예전 설치본 `Claude Pet` 제거 (다른 앱으로 취급돼서 자동으로 안 바뀜)
+  - [ ] 이름 바꾸기, 테스트 실패 때 비구름
+
 ## 펫에서 바로 허용/거절 (2026-12-24, 사람 요청)
 - 허락이 필요하면 펫 위에 카드(프로젝트, 도구, 입력 전체, `거절` / `허용`). SPEC 3-6, 4-12
 - 새 hook 이벤트 `PermissionRequest` (총 10개). 이 이벤트만 최대 60초 기다리고 결정 JSON 출력 (CLAUDE.md 규칙에 예외 추가)

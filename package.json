@@ -1,6 +1,6 @@
 {
-  "name": "claude-pet",
-  "productName": "Claude Pet",
+  "name": "big-star-pet",
+  "productName": "big-star-pet",
   "version": "2.0.0",
   "description": "Desktop pet that reacts to Claude Code (via hooks)",
   "main": "./out/main/index.js",

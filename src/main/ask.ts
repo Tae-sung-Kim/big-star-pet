@@ -99,7 +99,7 @@ export function ask(question: string, forkFrom: string | null): Promise<AskResul
   const built = buildAsk({ base }, sessions, { home: homedir(), exists: existsSync });
   sessions = built.sessions;
 
-  const env = { ...process.env, CLAUDE_PET_ASK: '1' }; // our hook ignores these runs
+  const env = { ...process.env, BIG_STAR_PET_ASK: '1' }; // our hook ignores these runs
   const p: ChildProcess & { cancelled?: boolean } =
     process.platform === 'win32'
       ? spawn(windowsCommand(built.args), { cwd: built.cwd, shell: true, windowsHide: true, env })

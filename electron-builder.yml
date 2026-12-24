@@ -1,6 +1,6 @@
 # Installers (SPEC 9). `pnpm dist` builds for the current OS (Windows → nsis, macOS → dmg).
-appId: com.claudepet.app
-productName: Claude Pet
+appId: com.bigstarpet.app
+productName: big-star-pet
 directories:
   output: dist
   buildResources: build # nothing there: icons are set per platform below
@@ -16,7 +16,7 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
-  artifactName: Claude Pet Setup.${ext}
+  artifactName: big-star-pet Setup.${ext}
 mac:
   target: dmg
   category: public.app-category.developer-tools
@@ -24,4 +24,4 @@ mac:
   extendInfo:
     LSUIElement: true # menu bar app, no Dock icon
 dmg:
-  artifactName: Claude Pet.${ext}
+  artifactName: big-star-pet.${ext}

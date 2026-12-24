@@ -1,5 +1,6 @@
 // Chat window: watch the terminal Claude Code conversation + ask in its context.
-import { CHARACTER_IDS, CHARACTER_NAMES, type CharacterId, type TermSession, type TranscriptItem } from '@shared/types';
+import { CHARACTER_IDS, CHARACTER_NAMES, type TermSession, type TranscriptItem } from '@shared/types';
+import { josa } from '../josa';
 import { renderMarkdown } from './markdown';
 
 const api = window.petApi;
@@ -41,11 +42,11 @@ function addMsg(kind: string, text: string, opts: { md?: boolean; cost?: number 
 }
 
 // ---------- character theme ----------
-api.onCharacter((c: CharacterId) => {
-  const id = CHARACTER_IDS.includes(c) ? c : 'tofu';
+api.onCharacter((c) => {
+  const id = CHARACTER_IDS.includes(c.id) ? c.id : 'tofu';
   for (const k of CHARACTER_IDS) document.body.classList.remove(`char-${k}`);
   document.body.classList.add(`char-${id}`);
-  petName = CHARACTER_NAMES[id];
+  petName = c.name;
 });
 
 // ---------- terminal conversation ----------
@@ -154,6 +155,22 @@ webForm.addEventListener('submit', async (e) => {
   );
 });
 
+// ---------- name box (menu: 캐릭터 > 이름 바꾸기) ----------
+const nameForm = $<HTMLFormElement>('name-form');
+const nameInput = $<HTMLInputElement>('name-input');
+nameInput.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  e.stopPropagation(); // close only this box, not the window
+  nameForm.hidden = true;
+  input.focus();
+});
+nameForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  api.setName(nameInput.value);
+  nameForm.hidden = true;
+  input.focus();
+});
+
 // code block copy buttons
 document.addEventListener('click', (e) => {
   const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('.copy-code');
@@ -190,7 +207,7 @@ form.addEventListener('submit', async (e) => {
   input.value = '';
   const fork = termId;
   addMsg('me mine', q);
-  const waiting = addMsg('hint', fork ? '터미널 대화 내용 보고 생각 중...' : `${petName}가 생각 중...`);
+  const waiting = addMsg('hint', fork ? '터미널 대화 내용 보고 생각 중...' : `${josa(petName, '이', '가')} 생각 중...`);
   setAsking(true);
   api.petState('thinking');
 
@@ -209,9 +226,11 @@ form.addEventListener('submit', async (e) => {
 });
 
 // ---------- open / close ----------
-api.onOpenChat(() => {
+api.onOpenChat((rename) => {
   void loadTerm(termSelect.value || 'auto');
-  setTimeout(() => input.focus(), 50);
+  nameForm.hidden = !rename;
+  if (rename) nameInput.value = petName;
+  setTimeout(() => (rename ? nameInput : input).focus(), 50);
 });
 api.onCloseChat(() => api.termClose());
 document.addEventListener('keydown', (e) => {

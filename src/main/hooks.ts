@@ -22,7 +22,7 @@ export function setClaudeConnected(on: boolean): void {
   const r = installHooks(on ? { hookPath: appHookPath() } : { remove: true });
   void dialog.showMessageBox({
     type: r.ok ? 'info' : 'error',
-    title: 'Claude Pet',
+    title: 'big-star-pet',
     message: r.ok ? (on ? 'Claude Code에 연결했어요' : 'Claude Code 연결을 해제했어요') : '연결하지 못했어요',
     detail: r.lines.join('\n'),
   });

@@ -25,6 +25,7 @@ export interface MenuActions {
   openChat(): void;
   openGeneral(): void;
   setCharacter(id: CharacterId): void;
+  rename(): void;
   setScale(scale: number): void;
   setOption(key: OptionKey, on: boolean): void;
   openDevTools(): void;
@@ -87,6 +88,8 @@ export function buildMenuTemplate(cfg: Config, ctx: MenuContext, a: MenuActions)
             click: () => a.setScale(sc),
           }),
         ),
+        sep,
+        { label: '이름 바꾸기…', click: () => a.rename() },
       ],
     },
     {

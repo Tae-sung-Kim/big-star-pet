@@ -14,6 +14,7 @@ export interface HookInput {
   tool_name?: string;
   tool_input?: Record<string, unknown>;
   tool_response?: unknown;
+  error?: string;
   message?: string;
 }
 
@@ -53,8 +54,10 @@ export function decide(d: HookInput, fallbackEvent = ''): Decision | null {
       if (r) return say(r.reaction === 'despair' ? 'error' : 'working', r.message, r.reaction);
       return toolFailed(d.tool_response) ? failed(tool) : say('working', toolDone(tool, input));
     }
-    case 'PostToolUseFailure':
-      return failed(tool);
+    case 'PostToolUseFailure': {
+      const r = reactionFor('PostToolUse', tool, input, { error: d.error || 'failed' });
+      return r ? say('error', r.message, r.reaction) : failed(tool);
+    }
     case 'PermissionRequest':
       if (TERMINAL_ONLY.includes(tool)) return say('waiting', '확인 필요: 터미널을 봐 주세요');
       return say('waiting', `허락 필요: ${tool || '작업'} 실행해도 될까요?`);

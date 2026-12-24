@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { IPC, type TermOpenResult } from '@shared/types';
 import { app, BrowserWindow, type Rectangle, screen } from 'electron';
-import { config, save } from './config';
+import { characterInfo, config, save } from './config';
 import { petWindow } from './petWindow';
 import { follow, listSessions, readTail } from './transcript';
 
@@ -93,19 +93,19 @@ function create(): Promise<void> {
   else void win.loadFile(join(__dirname, '../renderer/chat/index.html'));
   return new Promise((resolve) =>
     win.webContents.once('did-finish-load', () => {
-      win.webContents.send(IPC.character, config.character);
+      win.webContents.send(IPC.character, characterInfo());
       resolve();
     }),
   );
 }
 
-export async function openChat(): Promise<void> {
+export async function openChat(rename = false): Promise<void> {
   if (!alive()) await create();
   const w = alive();
   if (!w) return;
   w.show();
   w.focus();
-  w.webContents.send(IPC.openChat);
+  w.webContents.send(IPC.openChat, rename);
 }
 
 export function closeChat(): void {

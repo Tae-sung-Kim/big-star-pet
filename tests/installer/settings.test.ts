@@ -10,7 +10,7 @@ import {
   type Settings,
 } from '../../src/installer/settings';
 
-const CMD = hookCommand('D:\\dev\\claude-pet-v2\\out\\hook\\index.cjs');
+const CMD = hookCommand('D:\\dev\\big-star-pet\\out\\hook\\index.cjs');
 const V1 = { type: 'command', command: 'node "D:/claude-pet/hook.js"', timeout: 5 };
 const OTHER = { type: 'command', command: 'echo hi' };
 
@@ -39,16 +39,18 @@ describe('isConnected', () => {
 
 describe('hookCommand', () => {
   it('uses forward slashes and quotes the path', () => {
-    expect(CMD).toBe('node "D:/dev/claude-pet-v2/out/hook/index.cjs"');
+    expect(CMD).toBe('node "D:/dev/big-star-pet/out/hook/index.cjs"');
   });
 });
 
 describe('isPetHook', () => {
-  it('matches v1, v2 dev and installed-app paths only', () => {
+  it('matches current and older pet paths only', () => {
+    expect(isPetHook({ command: 'node "D:/project/claude-pet-v2/out/hook/index.cjs"' })).toBe(true);
+    expect(isPetHook({ command: 'node "C:/Program Files/Claude Pet/resources/out/hook/index.cjs"' })).toBe(true);
     expect(isPetHook(V1)).toBe(true);
     expect(isPetHook({ command: CMD })).toBe(true);
     expect(
-      isPetHook({ command: 'node "C:/Program Files/Claude Pet/resources/app.asar.unpacked/out/hook/index.cjs"' }),
+      isPetHook({ command: 'node "C:/Program Files/big-star-pet/resources/app.asar.unpacked/out/hook/index.cjs"' }),
     ).toBe(true);
     expect(isPetHook(OTHER)).toBe(false);
     expect(isPetHook({ command: 'node claude-pet/statusline.js' })).toBe(false);
@@ -57,15 +59,15 @@ describe('isPetHook', () => {
 });
 
 describe('applyHooks', () => {
-  it('registers exactly the 10 events, matcher only on Pre/PostToolUse', () => {
+  it('registers exactly the 11 events, matcher only on tool events', () => {
     const s = applyHooks({}, { command: CMD });
     expect(Object.keys(s.hooks ?? {})).toEqual(EVENTS);
-    expect(EVENTS).toHaveLength(10);
+    expect(EVENTS).toHaveLength(11);
     for (const ev of EVENTS) {
       const groups = s.hooks?.[ev] ?? [];
       expect(groups).toHaveLength(1);
       expect(groups[0]).toEqual({
-        ...(ev === 'PreToolUse' || ev === 'PostToolUse' ? { matcher: '*' } : {}),
+        ...(['PreToolUse', 'PostToolUse', 'PostToolUseFailure'].includes(ev) ? { matcher: '*' } : {}),
         hooks: [{ type: 'command', command: CMD, timeout: ev === 'PermissionRequest' ? 65 : 5 }],
       });
     }
@@ -75,7 +77,7 @@ describe('applyHooks', () => {
     const once = applyHooks({}, { command: CMD });
     const twice = applyHooks(once, { command: CMD });
     expect(twice).toEqual(once);
-    expect(petCount(twice)).toBe(10);
+    expect(petCount(twice)).toBe(11);
   });
 
   it('keeps other hooks and unrelated settings', () => {
@@ -95,7 +97,7 @@ describe('applyHooks', () => {
     );
     expect(JSON.stringify(s)).not.toContain('claude-pet/hook.js');
     expect(s.hooks?.PreToolUse?.[0]).toEqual({ matcher: '*', hooks: [OTHER] });
-    expect(petCount(s)).toBe(10);
+    expect(petCount(s)).toBe(11);
   });
 
   it('does not mutate the input', () => {

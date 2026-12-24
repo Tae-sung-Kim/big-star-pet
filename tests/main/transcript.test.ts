@@ -188,7 +188,7 @@ describe('files', () => {
   describe('listSessions', () => {
     beforeEach(() => {
       vi.stubEnv('CLAUDE_CONFIG_DIR', join(dir, 'claude'));
-      vi.stubEnv('CLAUDE_PET_HOME', join(dir, 'pet'));
+      vi.stubEnv('BIG_STAR_PET_HOME', join(dir, 'pet'));
       mkdirSync(join(dir, 'pet'), { recursive: true });
     });
 

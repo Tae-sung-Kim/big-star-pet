@@ -2,15 +2,16 @@
 
 ## 폴더 구조
 ```
-claude-pet/
+big-star-pet/
 ├─ CLAUDE.md
 ├─ docs/                      SPEC / ARCHITECTURE / PLAN / PROGRESS
 ├─ reference/                 v1 코드 (수정 금지, 참고만)
 ├─ src/
 │  ├─ shared/                 main, hook, 스크립트가 같이 쓰는 순수 로직 (Electron import 금지)
-│  │  ├─ paths.ts             ~/.claude-pet, ~/.claude 경로 (CLAUDE_PET_HOME, CLAUDE_CONFIG_DIR 지원)
+│  │  ├─ paths.ts             ~/.big-star-pet, ~/.claude 경로 (BIG_STAR_PET_HOME, CLAUDE_CONFIG_DIR 지원)
 │  │  ├─ types.ts             PetState, Reaction, Config, SessionInfo, TranscriptItem, IPC 타입
 │  │  ├─ files.ts             readJson / writeJsonAtomic
+│  │  ├─ states.ts            상태 신호 줄 세우기 (hook이 넣고 main이 순서대로 꺼냄)
 │  │  ├─ requests.ts          허락 요청/답 파일 (hook과 main이 같이 씀)
 │  │  └─ config.ts            기본값, 로드/저장, 값 보정
 │  ├─ hook/
@@ -45,6 +46,7 @@ claude-pet/
 │     │  ├─ main.ts           상태 적용, 클릭/드래그/휠, 리액션, 시즌, 혼잣말 타이머
 │     │  ├─ label.ts          [프로젝트] / n분째 / n분 걸림 계산 (순수 함수)
 │     │  ├─ chatter.ts        혼잣말 목록 + 시간대 선택 (순수 함수, 시간 주입)
+│     │  ├─ josa.ts              받침에 맞는 조사 (이에요/예요, 이/가)
 │     │  ├─ season.ts         날짜 → 코스튬 (순수 함수)
 │     │  ├─ skins/            tofu.svg, potato.svg, mug.svg, booger.svg, poop.svg, sock.svg (+ 공통 face.svg)
 │     │  └─ pet.css
@@ -64,8 +66,8 @@ claude-pet/
 ## 프로세스와 데이터 흐름
 ```
 [Claude Code] --stdin JSON--> [hook (node, out/hook/index.cjs)]
-                                   └─ write ~/.claude-pet/state.json, sessions.json
-[main] -- 250ms poll --> state.json / command.json
+                                   └─ write ~/.big-star-pet/events/*.json, state.json, sessions.json
+[main] -- 250ms poll --> events/ / requests/ / command.json
        -- send 'state' --> [pet renderer]
        -- maybeNotify --> OS 알림
 [hook PermissionRequest] -- requests/<id>.json --> [main] --> [pet 카드] --> <id>.answer --> [hook] --stdout--> [Claude Code]
@@ -78,11 +80,12 @@ claude-pet/
 | 채널 | 방향 | 형식 | 용도 |
 |---|---|---|---|
 | `state` | main → pet | PetState (+local) | 상태 표시 |
-| `character` | main → pet, chat | id | 캐릭터 변경 |
+| `character` | main → pet, chat | `{id, name}` | 캐릭터·이름 변경 |
+| `set-name` | chat → main | name | 펫 이름 바꾸기 (빈 값 = 원래 이름) |
 | `settings` | main → pet | `{fun, chatter, reactions, season}` | 설정 반영 |
 | `requests` | main → pet | PermissionCard[] | 허락 카드 |
 | `answer-request` | pet → main | id, allow\|deny | 허용/거절 |
-| `open-chat` / `close-chat` | main → chat | – | 채팅창 열림/닫힘 |
+| `open-chat` / `close-chat` | main → chat | open: 이름 칸을 열지(boolean) | 채팅창 열림/닫힘 |
 | `term-append` | main → chat | `{id, items}` | 새 대화 항목 |
 | `term-reload` | main → chat | – | 다시 불러오기 |
 | `drag-start` / `drag-end` | pet → main | – | 드래그 |

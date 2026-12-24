@@ -1,7 +1,7 @@
 export type PetStateName = 'idle' | 'thinking' | 'working' | 'done' | 'waiting' | 'error' | 'sleep';
 export type Reaction = '' | 'confetti' | 'cheer' | 'rocket' | 'despair' | 'scream' | 'faint';
 
-/** ~/.claude-pet/state.json — written by the hook. */
+/** ~/.big-star-pet/state.json — written by the hook. */
 export interface PetState {
   state: PetStateName;
   message: string;
@@ -21,7 +21,7 @@ export interface SessionInfo {
   ended: boolean;
 }
 
-/** ~/.claude-pet/sessions.json */
+/** ~/.big-star-pet/sessions.json */
 export type Sessions = Record<string, SessionInfo>;
 
 export const CHARACTER_IDS = ['tofu', 'potato', 'mug', 'booger', 'poop', 'sock'] as const;
@@ -35,6 +35,13 @@ export const CHARACTER_NAMES: Record<CharacterId, string> = {
   sock: '킁킁이',
 };
 
+export const PET_NAME_MAX = 12;
+/** `name` is the user's own name for the pet, or the character's. */
+export interface CharacterInfo {
+  id: CharacterId;
+  name: string;
+}
+
 /** State sent to the pet renderer: from state.json, or `local` from the chat window. */
 export interface IncomingState extends Partial<PetState> {
   state: PetStateName;
@@ -44,9 +51,11 @@ export interface IncomingState extends Partial<PetState> {
   initial?: boolean;
 }
 
+/** How long a permission request waits for the pet's button. */
+export const WAIT_MS = 60_000;
 export type PermissionBehavior = 'allow' | 'deny';
 
-/** ~/.claude-pet/requests/<id>.json — a permission prompt waiting for an answer. */
+/** ~/.big-star-pet/requests/<id>.json — a permission prompt waiting for an answer. */
 export interface PermissionCard {
   id: string;
   /** the waiting hook process */
@@ -69,6 +78,7 @@ export interface PetSettings {
 export const IPC = {
   state: 'state',
   character: 'character',
+  setName: 'set-name',
   settings: 'settings',
   requests: 'requests',
   answerRequest: 'answer-request',
@@ -136,7 +146,7 @@ export type OpenGeneralResult = { ok: true; where: string } | { ok: false; error
 export interface PetApi {
   // pet window
   onState(cb: (s: IncomingState) => void): void;
-  onCharacter(cb: (id: CharacterId) => void): void;
+  onCharacter(cb: (c: CharacterInfo) => void): void;
   onSettings(cb: (s: PetSettings) => void): void;
   onRequests(cb: (r: PermissionCard[]) => void): void;
   answerRequest(id: string, behavior: PermissionBehavior): void;
@@ -147,7 +157,9 @@ export interface PetApi {
   hide(): void;
   openChat(): void;
   // chat window
-  onOpenChat(cb: () => void): void;
+  /** `rename`: also open the name box */
+  onOpenChat(cb: (rename: boolean) => void): void;
+  setName(name: string): void;
   onCloseChat(cb: () => void): void;
   onTermAppend(cb: (d: { id: string; items: TranscriptItem[] }) => void): void;
   onTermReload(cb: () => void): void;
@@ -163,12 +175,14 @@ export interface PetApi {
   copy(text: string): void;
 }
 
-/** ~/.claude-pet/config.json */
+/** ~/.big-star-pet/config.json */
 export interface Config {
   x: number | null;
   y: number | null;
   petScale: number;
   character: CharacterId;
+  /** empty = the character's own name */
+  petName: string;
   alwaysOnTop: boolean;
   popOnAlert: boolean;
   hidden: boolean;

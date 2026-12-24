@@ -114,9 +114,18 @@ body {
 .has-card #bubble {
   display: none;
 }
+#card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
 #card-title {
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+#card-left {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 #card-detail {
   max-height: 130px;

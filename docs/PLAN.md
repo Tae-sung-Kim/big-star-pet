@@ -29,13 +29,13 @@
 - SPEC 3-5 리액션: rm -rf / -fr / Remove-Item -Recurse, push --force / -f / --force-with-lease,
   vitest 성공/실패, pnpm test, git commit 성공 / nothing to commit, git push, 일반 명령은 리액션 없음
 - 28자 자르기, 끝 `:` 제거
-- `CLAUDE_PET_ASK` 있으면 아무것도 안 씀
+- `BIG_STAR_PET_ASK` 있으면 아무것도 안 씀
 - sessions.json 15개 유지, `ended`
 - writeJsonAtomic 동작
 
 **완료 기준**
 - [ ] 위 테스트 전부 통과
-- [ ] 임시 HOME으로 `echo '{"hook_event_name":"Stop"}' | CLAUDE_PET_HOME=... node out/hook/index.cjs` → state.json 생성
+- [ ] 임시 HOME으로 `echo '{"hook_event_name":"Stop"}' | BIG_STAR_PET_HOME=... node out/hook/index.cjs` → state.json 생성
 
 ---
 

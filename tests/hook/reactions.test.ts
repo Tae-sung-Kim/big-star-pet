@@ -54,6 +54,12 @@ describe('PostToolUse reactions', () => {
     expect(post('pnpm test', { is_error: true })?.reaction).toBe('despair');
     expect(post('npm test', { stderr: 'npm ERR! code 1' })?.reaction).toBe('despair');
   });
+  it('running a test file cheers, only touching one does not', () => {
+    expect(post('node src/test/x.js', { stdout: 'ok' })?.reaction).toBe('cheer');
+    for (const c of ['cat tests/a.test.ts', 'git add src/test/x.js', 'ls test/foo.ts']) {
+      expect(post(c, { stdout: 'ok' })).toBeNull();
+    }
+  });
   it('git commit success → confetti', () => {
     expect(post('git commit -m "x"', { stdout: '[main abc] x\n 1 file changed' })).toEqual({
       reaction: 'confetti',

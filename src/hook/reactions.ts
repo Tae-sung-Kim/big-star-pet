@@ -7,7 +7,7 @@ export interface ReactionHit {
 }
 
 const TEST_RE =
-  /\b(npm|pnpm|yarn|bun)\s+(run\s+)?test\b|\b(jest|vitest|pytest|mocha|playwright test|go test|cargo test|phpunit|rspec)\b|--run-tests|\btest\b.*\.(gd|py|js|ts)\b/i;
+  /\b(npm|pnpm|yarn|bun)\s+(run\s+)?test\b|\b(jest|vitest|pytest|mocha|playwright test|go test|cargo test|phpunit|rspec)\b|--run-tests|\b(node|deno|bun|tsx|ts-node|python3?|py|godot)\b.*\btest\b.*\.(gd|py|js|ts)\b/i;
 const FAIL_OUTPUT_RE =
   /\b[1-9]\d*\s+(failed|failing|errors?)\b|\bFAIL(ED)?\b|Tests?:\s+\d+ failed|npm ERR!|error Command failed/i;
 const RM_RF_RE = /\brm\s+-[a-z]*r[a-z]*f|\brm\s+-[a-z]*f[a-z]*r|Remove-Item\b.*-Recurse/i;

@@ -6,7 +6,7 @@ import { installHooks } from '../../src/installer/install';
 
 // Everything runs against a temp CLAUDE_CONFIG_DIR — never the real ~/.claude.
 let dir: string;
-const HOOK = 'D:/dev/claude-pet-v2/out/hook/index.cjs';
+const HOOK = 'D:/dev/big-star-pet/out/hook/index.cjs';
 const settingsFile = () => join(dir, 'settings.json');
 const read = () => JSON.parse(readFileSync(settingsFile(), 'utf8'));
 const backups = () => readdirSync(dir).filter((f) => f.startsWith('settings.json.bak-'));
@@ -24,7 +24,7 @@ describe('installHooks', () => {
   it('creates settings.json when missing (no backup needed)', () => {
     const r = installHooks({ hookPath: HOOK });
     expect(r.ok).toBe(true);
-    expect(Object.keys(read().hooks)).toHaveLength(10);
+    expect(Object.keys(read().hooks)).toHaveLength(11);
     expect(backups()).toHaveLength(0);
     expect(r.lines.join('\n')).toContain('껐다 다시 켜야');
   });
@@ -54,7 +54,7 @@ describe('installHooks', () => {
   it('treats an empty file as {}', () => {
     writeFileSync(settingsFile(), '  \n');
     expect(installHooks({ hookPath: HOOK }).ok).toBe(true);
-    expect(Object.keys(read().hooks)).toHaveLength(10);
+    expect(Object.keys(read().hooks)).toHaveLength(11);
   });
 
   it('remove keeps other hooks and drops empty hooks key', () => {

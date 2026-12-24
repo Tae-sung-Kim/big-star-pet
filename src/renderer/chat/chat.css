@@ -258,7 +258,7 @@ body {
 
 /* ---------- input ---------- */
 #chat-form,
-#web-form {
+.top-form {
   display: flex;
   gap: 6px;
   padding: 8px;
@@ -266,15 +266,16 @@ body {
   background: #fff;
 }
 /* display:flex above would beat the hidden attribute */
-#web-form[hidden] {
+.top-form[hidden] {
   display: none;
 }
-#web-form {
+.top-form {
   border-top: none;
   border-bottom: 1px solid var(--line);
 }
 #chat-input,
-#web-input {
+#web-input,
+#name-input {
   flex: 1;
   resize: none;
   border: 1px solid var(--line);
@@ -286,11 +287,12 @@ body {
   background: #fff;
 }
 #chat-input:focus,
-#web-input:focus {
+#web-input:focus,
+#name-input:focus {
   border-color: var(--accent);
 }
 #chat-send,
-#web-send {
+.top-form button {
   border: none;
   border-radius: 10px;
   background: var(--accent);

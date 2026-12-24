@@ -1,4 +1,4 @@
-# Claude Pet — 구조와 만들면서 배운 것
+# big-star-pet — 구조와 만들면서 배운 것
 
 Claude Code의 작업 상태에 반응하는 데스크톱 펫.
 처음에는 대화하면서 덧붙인 JavaScript 파일 몇 개(v1)였고, 이를 **같은 동작 그대로** TypeScript(strict) + 테스트 + 설치 파일을 갖춘 구조(v2)로 다시 만들었다.
@@ -13,7 +13,7 @@ Claude Code의 작업 상태에 반응하는 데스크톱 펫.
 Claude Code ──(hook 이벤트, stdin JSON)──▶ out/hook/index.cjs   (node로 실행, 단일 CJS)
                                               │ 원자적 쓰기 (임시 파일 + rename)
                                               ▼
-                                   ~/.claude-pet/state.json
+                                   ~/.big-star-pet/state.json
                                               │ 250ms 폴링 (ts가 바뀌었을 때만)
                                               ▼
                                    Electron main ──IPC──▶ 펫 렌더러 (SVG + CSS 애니메이션)
@@ -63,7 +63,7 @@ Claude Code ──(hook 이벤트, stdin JSON)──▶ out/hook/index.cjs   (no
   - JSON이 깨져 있으면 손대지 않는다.
   - 펫 hook만 지우고 다시 넣는다. 다른 hook은 그대로 둔다.
   - statusLine은 절대 바꾸지 않는다. v1이 바꿔놓은 경우만 백업에서 원래 값을 찾아 되돌린다.
-- 테스트는 `CLAUDE_CONFIG_DIR`·`CLAUDE_PET_HOME` 환경 변수로 임시 폴더만 쓴다. 모든 경로는 `shared/paths.ts`를 거치고, 이 함수가 호출될 때마다 환경 변수를 읽기 때문에 가능하다.
+- 테스트는 `CLAUDE_CONFIG_DIR`·`BIG_STAR_PET_HOME` 환경 변수로 임시 폴더만 쓴다. 모든 경로는 `shared/paths.ts`를 거치고, 이 함수가 호출될 때마다 환경 변수를 읽기 때문에 가능하다.
 
 ## 3. 테스트 전략
 

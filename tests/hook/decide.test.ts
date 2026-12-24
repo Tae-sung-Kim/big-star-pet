@@ -63,6 +63,15 @@ describe('decide: SPEC 3-3', () => {
     [{ hook_event_name: 'PreCompact' }, 'thinking', '대화가 길어서 요약 정리 중'],
     [{ hook_event_name: 'SessionEnd' }, 'sleep', '세션 종료, 수고하셨어요'],
   ];
+  it('a failed test command despairs', () => {
+    const failure = { hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', error: 'Exit code 1' };
+    expect(d({ ...failure, tool_input: { command: 'pnpm test' } })).toEqual({
+      state: 'error',
+      message: '테스트 실패… 좌절 중',
+      reaction: 'despair',
+    });
+    expect(d({ ...failure, tool_input: { command: 'ls' } })?.reaction).toBe('');
+  });
   it.each(rows)('%j', (input, state, message) => {
     expect(d(input)).toEqual({ state, message, reaction: '' });
   });

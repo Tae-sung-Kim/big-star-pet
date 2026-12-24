@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAnswered, requestDetail } from '../../src/hook/permission';
 import { writeJsonAtomic } from '../../src/shared/files';
 import { paths } from '../../src/shared/paths';
-import { addRequest, answerRequest, listRequests, WAIT_MS } from '../../src/shared/requests';
-import type { PermissionCard } from '../../src/shared/types';
+import { addRequest, answerRequest, listRequests } from '../../src/shared/requests';
+import { type PermissionCard, WAIT_MS } from '../../src/shared/types';
 
 const ENTRY = resolve(import.meta.dirname, '../../src/hook/index.ts');
 const DEAD_PID = 2 ** 30;
@@ -15,7 +15,7 @@ let home: string;
 
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'pet-perm-'));
-  vi.stubEnv('CLAUDE_PET_HOME', home);
+  vi.stubEnv('BIG_STAR_PET_HOME', home);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -36,7 +36,7 @@ const ids = () => listRequests(Date.now()).map((r) => r.id);
 
 /** Runs the real hook entry; resolves with its stdout and exit code. */
 function hook(session: string, tool: string, command: string) {
-  const p = spawn(process.execPath, ['--import', 'tsx', ENTRY], { env: { ...process.env, CLAUDE_PET_ASK: '' } });
+  const p = spawn(process.execPath, ['--import', 'tsx', ENTRY], { env: { ...process.env, BIG_STAR_PET_ASK: '' } });
   let out = '';
   p.stdout.on('data', (c) => (out += c));
   const result = new Promise<{ out: string; code: number | null }>((r) => p.on('close', (code) => r({ out, code })));

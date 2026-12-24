@@ -21,6 +21,7 @@ export const EVENTS = [
   'UserPromptSubmit',
   'PreToolUse',
   'PostToolUse',
+  'PostToolUseFailure',
   'PermissionRequest',
   'Notification',
   'Stop',
@@ -28,10 +29,10 @@ export const EVENTS = [
   'PreCompact',
   'SessionEnd',
 ];
-const NEEDS_MATCHER = new Set(['PreToolUse', 'PostToolUse']);
+const NEEDS_MATCHER = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']);
 
-// v1 "claude-pet/hook.js", v2 dev "claude-pet-v2/out/hook/index.cjs", installed "Claude Pet/.../hook/index.cjs"
-const PET_RE = /claude[-_ ]?pet/i;
+// Ours: "big-star-pet/.../hook/index.cjs". Older names to replace: v1 "claude-pet/hook.js", "claude-pet-v2/...", "Claude Pet/..."
+const PET_RE = /(claude|big[-_ ]?star)[-_ ]?pet/i;
 const cmdOf = (h: unknown): string =>
   h && typeof h === 'object' && typeof (h as HookEntry).command === 'string'
     ? ((h as HookEntry).command as string)
@@ -68,7 +69,7 @@ export function applyHooks(settings: Settings, opts: { command?: string; remove?
     if (kept.length) hooks[ev] = kept;
   }
 
-  // PermissionRequest waits up to 60s for the pet's button (shared/requests.ts WAIT_MS).
+  // PermissionRequest waits up to 60s for the pet's button (WAIT_MS).
   if (!opts.remove && opts.command) {
     for (const ev of EVENTS) {
       const group: HookGroup = {

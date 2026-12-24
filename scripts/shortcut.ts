@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-const NAME = 'Claude Pet';
+const NAME = 'big-star-pet';
 const appDir = resolve('.'); // pnpm runs scripts from the project root
 // in plain node, the electron package exports the path of the Electron binary
 const electronBin = createRequire(join(appDir, 'package.json'))('electron') as string;
@@ -49,7 +49,7 @@ function mac(): void {
     `do shell script ${JSON.stringify(`${q(electronBin)} ${q(appDir)} > /dev/null 2>&1 &`)}`,
   ]);
   // pet icon instead of the AppleScript one (best effort)
-  const iconset = join(tmpdir(), 'claudepet.iconset');
+  const iconset = join(tmpdir(), 'bigstarpet.iconset');
   rmSync(iconset, { recursive: true, force: true });
   mkdirSync(iconset);
   for (const s of [16, 32, 128]) {
@@ -70,7 +70,7 @@ function mac(): void {
   symlinkSync(app, desk);
   console.log(`✔ 앱을 만들었어요: ${app}`);
   console.log(`✔ 바탕화면 바로가기를 만들었어요: ${desk}`);
-  console.log('  → Launchpad / Spotlight에서 "Claude Pet"으로 찾을 수도 있어요');
+  console.log('  → Launchpad / Spotlight에서 "big-star-pet"으로 찾을 수도 있어요');
 }
 
 if (!existsSync(electronBin)) {

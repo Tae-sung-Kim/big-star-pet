@@ -1,4 +1,4 @@
-# Claude Pet v2 — 작업 규칙
+# big-star-pet — 작업 규칙
 
 Claude Code 상태에 반응하는 데스크톱 펫. 이미 동작하는 v1(`reference/`)을
 **TypeScript + 테스트 + 설치 파일**을 갖춘 구조로 다시 만드는 프로젝트다.
@@ -34,7 +34,7 @@ Claude Code 상태에 반응하는 데스크톱 펫. 이미 동작하는 v1(`ref
 
 ## 꼭 지킬 것
 - **사용자의 실제 `~/.claude/settings.json`을 테스트에서 건드리지 않는다.**
-  경로는 항상 `src/shared/paths.ts`를 거치고, 테스트는 `CLAUDE_PET_HOME`, `CLAUDE_CONFIG_DIR` 환경 변수로 임시 폴더를 쓴다.
+  경로는 항상 `src/shared/paths.ts`를 거치고, 테스트는 `BIG_STAR_PET_HOME`, `CLAUDE_CONFIG_DIR` 환경 변수로 임시 폴더를 쓴다.
 - `pnpm run setup`처럼 실제 설정을 바꾸는 명령은 사람에게 먼저 묻고 실행한다.
 - 기존 statusLine은 절대 바꾸지 않는다 (v1이 바꿔놓은 경우만 백업에서 복원).
 - hook은 아무것도 출력하지 않고, 어떤 경우에도 exit 0, 3초 안에 끝나야 한다.

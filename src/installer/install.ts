@@ -1,7 +1,7 @@
 // setup / remove: backs up and rewrites ~/.claude/settings.json. Also used by the app menu (Phase 6).
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { readJson } from '@shared/files';
+import { readJson, writeJsonAtomic } from '@shared/files';
 import { paths } from '@shared/paths';
 import { applyHooks, hookCommand, restoreStatusLine, type Settings } from './settings';
 
@@ -47,7 +47,7 @@ export function installHooks(opts: { remove?: boolean; hookPath?: string; now?: 
   if (sl.action === 'restored') lines.push(`• 원래 쓰던 statusLine 복원: ${next.statusLine?.command ?? ''}`);
   if (sl.action === 'removed') lines.push('• 펫이 바꿨던 statusLine 제거');
 
-  writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
+  writeJsonAtomic(existsSync(file) ? realpathSync(file) : file, next, 2); // realpath: keep a symlinked settings.json a symlink
 
   if (opts.remove) {
     lines.push(`✔ 펫 hooks 제거 완료: ${file}`);

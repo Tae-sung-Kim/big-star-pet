@@ -1,13 +1,14 @@
 // Pet renderer: applies Claude Code state, handles click/drag/wheel, reactions, season, chatter.
 import {
   CHARACTER_IDS,
-  CHARACTER_NAMES,
   type CharacterId,
   type IncomingState,
   type PermissionBehavior,
   type PermissionCard,
   type PetStateName,
+  WAIT_MS,
 } from '@shared/types';
+import { josa } from '../josa';
 import { chatterLine, PET_LINES, pick, SLEEP_LINES, WAKE_LINES } from './chatter';
 import { isStale, labelFor, STALE_MS, type Tracked, track } from './label';
 import { seasonFor } from './season';
@@ -46,6 +47,7 @@ const REACT_MS: Record<string, number> = {
 
 let current: PetStateName = 'idle';
 let character: CharacterId = 'tofu';
+let petName = '';
 let stateTimer: ReturnType<typeof setTimeout> | undefined;
 let lastUpdate = Date.now();
 let opts = { fun: true, chatter: true, reactions: true, season: true };
@@ -98,7 +100,7 @@ setInterval(() => {
 
 // safety net: busy with no signal for 10 minutes → idle
 setInterval(() => {
-  if (['working', 'thinking'].includes(current) && Date.now() - lastUpdate > STALE_MS) setState('idle', '');
+  if (['working', 'thinking', 'waiting'].includes(current) && Date.now() - lastUpdate > STALE_MS) setState('idle', '');
 }, 30_000);
 
 // ---------- permission card (SPEC 4-12) ----------
@@ -112,6 +114,11 @@ const lockCard = (locked: boolean) => {
   allowBtn.disabled = locked;
   denyBtn.disabled = locked;
 };
+
+const showTimeLeft = () => {
+  if (card) $('card-left').textContent = `${Math.max(0, Math.ceil((card.ts + WAIT_MS - Date.now()) / 1000))}초`;
+};
+setInterval(showTimeLeft, 1000);
 
 api.onRequests((list) => {
   const next = list[0];
@@ -129,6 +136,7 @@ api.onRequests((list) => {
     cardTimer = setTimeout(() => lockCard(false), CARD_GUARD_MS);
   }
   card = next;
+  showTimeLeft();
 });
 
 function answer(behavior: PermissionBehavior): void {
@@ -241,12 +249,13 @@ function petMe(): void {
 
 // ---------- character ----------
 api.onCharacter((c) => {
-  const id = CHARACTER_IDS.includes(c) ? c : 'tofu';
+  const id = CHARACTER_IDS.includes(c.id) ? c.id : 'tofu';
   for (const k of CHARACTER_IDS) stage.classList.remove(`char-${k}`);
   stage.classList.add(`char-${id}`);
-  const changed = id !== character;
+  const changed = id !== character || c.name !== petName;
   character = id;
-  if (changed) setState(current === 'sleep' ? 'idle' : current, `안녕하세요! 저는 ${CHARACTER_NAMES[id]}예요`);
+  petName = c.name;
+  if (changed) setState(current === 'sleep' ? 'idle' : current, `안녕하세요! 저는 ${josa(petName, '이에요', '예요')}`);
 });
 
 // ---------- chatter (SPEC 4-11): every 1-3 min when idle/sleep and the bubble is free ----------

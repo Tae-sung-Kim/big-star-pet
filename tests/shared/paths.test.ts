@@ -7,14 +7,14 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('paths', () => {
   it('defaults to the home folder', () => {
-    vi.stubEnv('CLAUDE_PET_HOME', '');
+    vi.stubEnv('BIG_STAR_PET_HOME', '');
     vi.stubEnv('CLAUDE_CONFIG_DIR', '');
-    expect(petHome()).toBe(join(homedir(), '.claude-pet'));
+    expect(petHome()).toBe(join(homedir(), '.big-star-pet'));
     expect(claudeDir()).toBe(join(homedir(), '.claude'));
   });
 
-  it('follows CLAUDE_PET_HOME / CLAUDE_CONFIG_DIR at call time', () => {
-    vi.stubEnv('CLAUDE_PET_HOME', join('/tmp', 'pet'));
+  it('follows BIG_STAR_PET_HOME / CLAUDE_CONFIG_DIR at call time', () => {
+    vi.stubEnv('BIG_STAR_PET_HOME', join('/tmp', 'pet'));
     vi.stubEnv('CLAUDE_CONFIG_DIR', join('/tmp', 'claude'));
     expect(paths.state()).toBe(join('/tmp', 'pet', 'state.json'));
     expect(paths.sessions()).toBe(join('/tmp', 'pet', 'sessions.json'));

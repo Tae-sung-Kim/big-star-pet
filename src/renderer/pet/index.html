@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     />
-    <title>Claude Pet</title>
+    <title>big-star-pet</title>
     <link rel="stylesheet" href="./pet.css" />
   </head>
   <body>
@@ -15,7 +15,7 @@
         <span id="bubble-text"></span><span class="dots"><i>.</i><i>.</i><i>.</i></span>
       </div>
       <div id="card" role="alertdialog" aria-labelledby="card-title" aria-describedby="card-detail">
-        <div id="card-title"></div>
+        <div id="card-head"><span id="card-title"></span><span id="card-left" title="지나면 터미널에서 답해 주세요"></span></div>
         <pre id="card-detail"></pre>
         <div id="card-buttons">
           <button type="button" id="card-deny">거절</button>
@@ -26,7 +26,7 @@
       <div id="pet">
         <div id="alert"></div>
         <!-- Skins and the shared face are injected into #squash from skins/*.svg (main.ts). -->
-        <svg id="momo" viewBox="0 0 160 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Claude Pet">
+        <svg id="momo" viewBox="0 0 160 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="big-star-pet">
           <ellipse class="shadow" cx="80" cy="166" rx="42" ry="6" />
           <g class="jump"><g class="squash" id="squash"></g></g>
 
