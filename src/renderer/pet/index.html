@@ -14,9 +14,17 @@
       <div id="bubble" class="hidden">
         <span id="bubble-text"></span><span class="dots"><i>.</i><i>.</i><i>.</i></span>
       </div>
-      <div id="card" role="alertdialog" aria-labelledby="card-title" aria-describedby="card-detail">
+      <div id="card" role="alertdialog" aria-labelledby="card-title" aria-describedby="card-explain">
         <div id="card-head"><span id="card-title"></span><span id="card-left" title="지나면 터미널에서 답해 주세요"></span><button type="button" id="card-close" title="답하지 않고 닫기 (터미널에서 답했을 때)" aria-label="답하지 않고 닫기">×</button></div>
-        <pre id="card-detail"></pre>
+        <div id="card-explain">
+          <div id="card-level"></div>
+          <ul id="card-steps"></ul>
+          <div id="card-why"></div>
+        </div>
+        <details id="card-raw">
+          <summary>원문 보기</summary>
+          <pre id="card-detail"></pre>
+        </details>
         <div id="card-questions"></div>
         <input id="card-reason" aria-label="거절 이유" />
         <div id="card-buttons">

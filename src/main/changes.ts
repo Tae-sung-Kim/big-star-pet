@@ -1,5 +1,6 @@
 // What changed in a conversation's folder since the last commit, and what isn't pushed yet (SPEC 5-10). Only reads.
 import { execFile } from 'node:child_process';
+import { SECRET } from '@shared/secret';
 import type { ChangedFile, Changes, PushTarget } from '@shared/types';
 
 const MAX_FILES = 200;
@@ -53,10 +54,6 @@ async function pushTarget(root: string): Promise<PushTarget | undefined> {
   const url = (await git(root, ['remote', 'get-url', '--push', remote])).out.trim().replace(/\/\/[^/@]*@/, '//');
   return { remote, url, branch, commits };
 }
-
-/** Files that often hold passwords or keys: only committed when ticked by hand. */
-const SECRET =
-  /(^|\/)(\.env(\.(?!example|sample|template)[^/]*)?|id_(rsa|ed25519|ecdsa)|[^/]*\.(pem|key|p12|pfx)|credentials[^/]*\.json)$/i;
 
 /** Pure. `status --porcelain -z` + `diff --numstat -z` → files. */
 export function parseChanges(status: string, numstat: string): ChangedFile[] {

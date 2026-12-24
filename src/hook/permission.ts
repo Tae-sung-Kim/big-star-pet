@@ -6,6 +6,7 @@ import { addRequest, hasRequest, listRequests, petRunning, readAnswer, removeReq
 import { publishState } from '@shared/states';
 import { type PermissionAnswer, type PermissionCard, type Question, WAIT_MS } from '@shared/types';
 import type { HookInput } from './decide';
+import { explain } from './explain';
 
 /** These ask the user something. Allowing them must hand the input back (`updatedInput`), with the answers. */
 export const USER_INPUT_TOOLS = ['AskUserQuestion', 'ExitPlanMode'];
@@ -82,6 +83,7 @@ export const makeCard = (d: HookInput, project: string, id: string, now: number)
   project,
   tool: d.tool_name ?? '',
   detail: requestDetail(d.tool_input),
+  explain: USER_INPUT_TOOLS.includes(d.tool_name ?? '') ? undefined : explain(d.tool_name ?? '', d.tool_input),
   always: alwaysAllow(d.permission_suggestions)?.label,
   questions: (d.tool_name === 'AskUserQuestion' && parseQuestions(d.tool_input)) || undefined,
   ts: now,

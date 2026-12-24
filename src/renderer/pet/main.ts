@@ -2,6 +2,7 @@
 import {
   CHARACTER_IDS,
   type CharacterId,
+  type ExplainLevel,
   type IncomingState,
   type PermissionAnswer,
   type PermissionCard,
@@ -183,12 +184,39 @@ function questionField(q: Question, n: number): HTMLElement {
 questionBox.addEventListener('input', refreshButtons);
 questionBox.addEventListener('change', refreshButtons);
 
+const LEVEL: Record<ExplainLevel, string> = {
+  read: '🟢 보기만 해요. 바뀌는 건 없어요.',
+  change: '✏️ 내 PC의 파일이 바뀌어요.',
+  run: '▶️ 프로그램을 실행해요. 파일이 바뀔 수도 있어요.',
+  net: '🌐 인터넷에 연결해요.',
+  unknown: '❔ 무엇을 하는지 확실하지 않아요. 원문을 봐 주세요.',
+  secret: '🔑 비밀번호가 있을 수 있는 파일이에요. 잘 확인해 주세요.',
+  danger: '⚠️ 되돌리기 어려울 수 있어요. 잘 확인해 주세요.',
+};
+const MAX_RULE = 60;
+
 function fillCard(c: PermissionCard): void {
+  const e = c.explain;
+  $('card').dataset.level = e?.level ?? '';
+  $('card-level').textContent = e ? LEVEL[e.level] : '';
+  $('card-steps').replaceChildren(
+    ...(e?.steps ?? []).map((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }),
+  );
+  $('card-why').textContent = e?.why ? `Claude의 설명: ${e.why}` : '';
+  $<HTMLDetailsElement>('card-raw').open = !e || ['unknown', 'secret', 'danger'].includes(e.level);
   const plan = c.tool === 'ExitPlanMode';
   $('card').classList.toggle('ask', !!c.questions);
   $('card').classList.toggle('plan', plan);
   questionBox.replaceChildren(...(c.questions ?? []).map(questionField));
-  $('card-detail').textContent = plan ? c.detail.replace(/^plan: /, '') : c.detail;
+  // a long exact rule goes below the original; a wide one (*, 전부) is always on the button
+  const rule = c.always ?? '';
+  const longRule = rule.length > MAX_RULE && !/\*|전부/.test(rule);
+  const detail = plan ? c.detail.replace(/^plan: /, '') : c.detail;
+  $('card-detail').textContent = longRule ? `${detail}\n\n[계속 허용되는 명령]\n${rule}` : detail;
   $('card-detail').scrollTop = 0;
   reason.value = '';
   reason.placeholder = plan ? '고칠 점 (선택)' : '거절 이유나 다른 방법 (선택)';
@@ -196,10 +224,16 @@ function fillCard(c: PermissionCard): void {
   allowBtn.textContent = plan ? '이대로 시작' : c.questions ? '보내기' : '허용';
   alwaysBtn.hidden = !c.always;
   closeBtn.hidden = !!c.work; // no terminal to leave it to
-  alwaysBtn.textContent = `이번 세션 계속 허용: ${c.always ?? ''}`;
+  alwaysBtn.textContent = longRule
+    ? '이번 세션에서 똑같은 명령은 묻지 않기 (명령은 원문 아래에)'
+    : `이번 세션 계속 허용: ${rule}`;
 }
 const cardAsks = (c: PermissionCard): string =>
-  c.questions ? 'Claude의 질문' : c.tool === 'ExitPlanMode' ? '계획 확인' : `허락 필요: ${c.tool}`;
+  c.questions
+    ? 'Claude의 질문'
+    : c.tool === 'ExitPlanMode'
+      ? '계획 확인'
+      : (c.explain?.title ?? `허락 필요: ${c.tool}`);
 
 const leftText = (ms: number): string => {
   const s = Math.max(0, Math.ceil(ms / 1000));

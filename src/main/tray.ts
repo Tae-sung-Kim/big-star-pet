@@ -10,10 +10,8 @@ let tray: Tray | null = null;
  * No setContextMenu: on macOS that would open the menu on left click too.
  */
 export function createTray(opts: { onClick: () => void; buildMenu: () => Menu }): void {
-  const img = nativeImage
-    .createFromPath(join(app.getAppPath(), 'resources/icon.png'))
-    .resize({ width: 16, height: 16 });
-  tray = new Tray(img);
+  // tray@1.5x.png etc. are picked by the screen's scale
+  tray = new Tray(nativeImage.createFromPath(join(app.getAppPath(), 'resources/tray.png')));
   tray.setToolTip('big-star-pet');
   tray.on('click', opts.onClick);
   tray.on('right-click', () => tray?.popUpContextMenu(opts.buildMenu()));

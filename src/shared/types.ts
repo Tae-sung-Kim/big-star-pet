@@ -65,6 +65,17 @@ export interface Question {
   multiSelect: boolean;
 }
 
+/** From harmless to "look twice". 'read' is only used when nothing can change. */
+export type ExplainLevel = 'read' | 'change' | 'run' | 'net' | 'unknown' | 'secret' | 'danger';
+/** The request in plain words. */
+export interface Explain {
+  title: string;
+  level: ExplainLevel;
+  steps: string[];
+  /** Claude's own description of the command */
+  why?: string;
+}
+
 /** ~/.big-star-pet/requests/<id>.json — a permission prompt waiting for an answer. */
 export interface PermissionCard {
   id: string;
@@ -74,6 +85,8 @@ export interface PermissionCard {
   project: string;
   tool: string;
   detail: string;
+  /** not for questions and plans */
+  explain?: Explain;
   /** what "keep allowing" would allow, in this session only */
   always?: string;
   /** from work the pet started: there is no terminal to answer in, so it stays until answered */

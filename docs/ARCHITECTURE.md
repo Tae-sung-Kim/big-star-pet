@@ -20,6 +20,7 @@ big-star-pet/
 │  │  ├─ reactions.ts         명령 → 리액션 판단 (정규식)
 │  │  ├─ sessions.ts          sessions.json 갱신
 │  │  ├─ permission.ts        PermissionRequest: 펫의 답 기다리기, 결정 JSON
+│  │  ├─ explain.ts           허락 요청 → 쉬운 설명 (순수 함수)
 │  │  └─ index.ts             stdin 읽기 → 기록 (CLI 진입점, 출력 없음)
 │  ├─ installer/
 │  │  ├─ settings.ts          settings.json 병합/제거/statusLine 복원 (순수 함수: 입력 객체 → 출력 객체)
@@ -62,7 +63,7 @@ big-star-pet/
 │        └─ chat.css         캐릭터별 테마 변수
 ├─ scripts/                   demo.ts, command.ts (show/hide/toggle/reset)
 ├─ tests/                     *.test.ts (Vitest)
-├─ resources/                 icon.png, icon.ico, icon.icns
+├─ resources/                 icon.png(512px), icon.ico, tray*.png(트레이용, 배율별)
 ├─ electron.vite.config.ts
 ├─ electron-builder.yml
 └─ package.json

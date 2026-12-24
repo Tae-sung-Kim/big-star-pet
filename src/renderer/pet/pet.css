@@ -164,7 +164,10 @@ body {
 #card.plan #card-detail {
   max-height: 230px;
 }
-#card.ask #card-detail,
+#card.ask #card-raw,
+#card.ask #card-explain,
+#card.plan #card-explain,
+#card.plan #card-raw summary,
 #card.ask #card-reason,
 #card:not(.ask) #card-questions {
   display: none;
@@ -261,6 +264,43 @@ body {
 #offer-buttons button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+#card-explain {
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#card-level {
+  font-weight: 700;
+}
+#card[data-level="read"] #card-level {
+  color: #2e7d32;
+}
+#card[data-level="danger"] #card-level,
+#card[data-level="secret"] #card-level {
+  color: #c62828;
+}
+#card-steps {
+  padding-left: 18px;
+}
+#card-why {
+  max-height: 56px;
+  overflow-y: auto;
+  color: #666;
+  font-size: 12px;
+}
+#card-raw {
+  margin-bottom: 8px;
+}
+#card-raw summary {
+  font-size: 12px;
+  cursor: pointer;
 }
 
 /* commit card (SPEC 4-13) */

@@ -20,7 +20,7 @@ nsis:
 mac:
   target: dmg
   category: public.app-category.developer-tools
-  # shortcut: no mac icon yet (resources/icon.png is 128px, dmg needs 512px+), add icon.icns when there is one
+  icon: resources/icon.png # 512px: electron-builder makes the .icns
   extendInfo:
     LSUIElement: true # menu bar app, no Dock icon
 dmg:
