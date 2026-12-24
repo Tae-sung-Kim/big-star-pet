@@ -110,8 +110,8 @@ pnpm run check   # 연결이 안 되면 무엇이 문제인지 알려줘요
 | `pnpm run show` / `hide` / `toggle` / `reset` | 펫 보이기 / 숨기기 / 전환 / 크기·위치 초기화 |
 | `pnpm verify` | 타입 검사 + 린트 + 테스트 + 빌드 |
 | `pnpm run shortcut` | 바탕화면 바로가기 만들기 (소스로 쓸 때, 터미널 없이 실행) |
-| `pnpm dist` | 설치 파일 만들기 (지금 OS용) |
-| `pnpm release` | `pnpm dist` 다음에 실행. 배포용 zip 2개 (`dist/big-star-pet-<버전>.zip`, `-source.zip`) |
+| `pnpm dist` | 설치 파일 만들기 (지금 OS용). zip은 안 생겨요 |
+| `pnpm release` | 다른 사람에게 줄 zip 만들기. `pnpm dist` 다음에 실행. zip 2개 (`dist/big-star-pet-<버전>.zip`, `-source.zip`) |
 
 ## 지우는 법
 
@@ -120,5 +120,5 @@ pnpm run check   # 연결이 안 되면 무엇이 문제인지 알려줘요
 2. 앱을 지워요 (Windows: 설정 > 앱, macOS: 응용 프로그램 폴더에서 휴지통으로).
 3. 펫 설정까지 지우려면 `~/.big-star-pet` 폴더를 지워요.
 
-hooks를 설치하거나 지울 때마다 `~/.claude/settings.json.bak-<시각>` 백업이 생겨요.
+hooks를 설치하거나 지워서 설정이 바뀔 때만 `~/.claude/settings.json.bak-<시각>` 백업이 생겨요.
 기존 statusLine 등 다른 설정은 건드리지 않아요.

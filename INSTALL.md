@@ -75,7 +75,22 @@ pnpm dist         # Windows: dist/big-star-pet Setup.exe / macOS: dist/big-star-
   5. 켜져 있던 Claude Code는 껐다가 다시 켜요.
   6. 처음 알림이 올 때 알림 허용을 물어보면 **허용**
 
-> B-1로 쓰다가 B-2로 바꾸면 메뉴에서 `Claude Code 연결`을 다시 체크해요. hooks가 설치한 앱 쪽을 가리키도록 바뀌어요.
+> **B-1로 쓰다가 B-2로 바꿀 때**: 켜져 있는 펫을 먼저 끄고 설치해요. 그다음 메뉴의 `Claude Code 연결`이 이미 체크되어 있으면 **껐다가 다시 켜요.**
+> 그래야 Claude Code가 소스 폴더가 아니라 설치한 앱과 연결돼요.
+
+### 다른 사람에게 줄 zip 만들기
+
+`pnpm dist`는 설치 파일만 만들어요. zip이 필요하면 이어서 한 번 더 실행해요.
+
+```bash
+pnpm dist
+pnpm release
+```
+
+`dist` 폴더에 두 개가 생겨요.
+
+- `big-star-pet-<버전>.zip`: 설치 파일과 안내문. 보통 이것을 주면 돼요.
+- `big-star-pet-<버전>-source.zip`: 소스 코드. macOS를 쓰거나 직접 만들 사람용이에요.
 
 ---
 
