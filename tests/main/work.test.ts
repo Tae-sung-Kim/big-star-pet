@@ -1,40 +1,69 @@
-import { expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHost } from '../../src/main/work';
+import { answerRequest, listRequests, removeRequest } from '../../src/shared/requests';
+
+let home: string;
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'pet-work-'));
+  vi.stubEnv('BIG_STAR_PET_HOME', home);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(home, { recursive: true, force: true });
+});
 
 const line = (o: object) => `${JSON.stringify(o)}\n`;
-const asks = (id: string) => line({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool' } });
+const asks = (id: string, command: string) =>
+  line({
+    type: 'control_request',
+    request_id: id,
+    request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command } },
+  });
+const DAY = 86_400_000;
 
-it('a permission request is denied only after its card has been gone for a while', () => {
+it('a card of pet work waits as long as it takes, comes back if cleared, and is never answered for the user', () => {
   const sent: string[] = [];
-  let card = false;
   const host = createHost(
+    's1',
+    'game',
     (l) => sent.push(l),
-    () => card,
     () => {},
   );
-  const t = Date.now();
-  host.feed(asks('r1'));
-  host.tick(t + 1000); // the hook hasn't made its card yet
-  card = true;
-  host.tick(t + 200_000); // the user is thinking
-  card = false;
-  host.tick(t + 202_000); // answered: Claude cancels its own request
-  expect(sent).toEqual([]);
-  host.feed(line({ type: 'control_cancel_request', request_id: 'r1' }));
-  host.tick(t + 300_000);
+  host.feed(asks('r1', 'ls'));
+  host.tick();
+  const [card] = listRequests(Date.now() + DAY);
+  expect(card).toMatchObject({ session: 's1', project: 'game', tool: 'Bash', detail: 'command: ls', work: true });
+  removeRequest(card?.id ?? '');
+  host.tick();
+  expect(listRequests(Date.now() + DAY)).toHaveLength(1);
   expect(sent).toEqual([]);
 
-  host.feed(asks('r2'));
-  host.tick(Date.now() + 6000); // no card at all, or closed without an answer
+  answerRequest(card?.id ?? '', { behavior: 'allow' }, Date.now());
+  host.tick();
+  expect(JSON.parse(sent[0] ?? '').response).toEqual({
+    subtype: 'success',
+    request_id: 'r1',
+    response: { behavior: 'allow', updatedInput: { command: 'ls' } },
+  });
+
+  host.feed(asks('r2', 'a') + asks('r3', 'b'));
+  host.tick();
+  host.feed(line({ type: 'control_cancel_request', request_id: 'r2' }));
+  expect(listRequests(Date.now()).map((r) => r.detail)).toEqual(['command: b']);
+  host.close();
+  expect(listRequests(Date.now())).toEqual([]);
   expect(sent).toHaveLength(1);
-  expect(JSON.parse(sent[0] ?? '').response).toMatchObject({ request_id: 'r2', response: { behavior: 'deny' } });
 });
 
 it('result: split chunks, errors, junk lines', () => {
   let ends = 0;
   const host = createHost(
+    's1',
+    'game',
     () => {},
-    () => false,
     () => ends++,
   );
   const out = `not json\n${line({ type: 'result', is_error: true, result: '한도 초과' })}`;

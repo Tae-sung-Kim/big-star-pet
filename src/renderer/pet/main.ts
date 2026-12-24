@@ -194,6 +194,7 @@ function fillCard(c: PermissionCard): void {
   denyBtn.textContent = plan ? '더 고치기' : c.questions ? '답 안 하기' : '거절';
   allowBtn.textContent = plan ? '이대로 시작' : c.questions ? '보내기' : '허용';
   alwaysBtn.hidden = !c.always;
+  closeBtn.hidden = !!c.work; // no terminal to leave it to
   alwaysBtn.textContent = `이번 세션 계속 허용: ${c.always ?? ''}`;
 }
 const cardAsks = (c: PermissionCard): string =>
@@ -204,7 +205,7 @@ const leftText = (ms: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 const showTimeLeft = () => {
-  if (card) $('card-left').textContent = leftText(card.ts + WAIT_MS - Date.now());
+  if (card) $('card-left').textContent = card.work ? '' : leftText(card.ts + WAIT_MS - Date.now());
 };
 setInterval(showTimeLeft, 1000);
 

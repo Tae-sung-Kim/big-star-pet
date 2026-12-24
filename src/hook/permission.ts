@@ -4,7 +4,7 @@ import { statSync } from 'node:fs';
 import { readBytes } from '@shared/files';
 import { addRequest, hasRequest, listRequests, petRunning, readAnswer, removeRequest } from '@shared/requests';
 import { publishState } from '@shared/states';
-import { type PermissionAnswer, type Question, WAIT_MS } from '@shared/types';
+import { type PermissionAnswer, type PermissionCard, type Question, WAIT_MS } from '@shared/types';
 import type { HookInput } from './decide';
 
 /** These ask the user something. Allowing them must hand the input back (`updatedInput`), with the answers. */
@@ -56,7 +56,7 @@ export function alwaysAllow(suggestions: unknown): { label: string; updates: obj
   return updates.length ? { label: labels.join(', '), updates } : null;
 }
 
-export function decisionOutput(a: PermissionAnswer, d: HookInput): string {
+export function toDecision(a: PermissionAnswer, d: HookInput): Record<string, unknown> {
   const decision: Record<string, unknown> = { behavior: a.behavior };
   if (a.behavior === 'deny') {
     decision.message = a.message
@@ -69,8 +69,23 @@ export function decisionOutput(a: PermissionAnswer, d: HookInput): string {
       decision.updatedInput = { ...d.tool_input, ...(a.answers ? { answers: a.answers } : {}) };
     }
   }
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision } });
+  return decision;
 }
+
+export const decisionOutput = (a: PermissionAnswer, d: HookInput): string =>
+  JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: toDecision(a, d) } });
+
+export const makeCard = (d: HookInput, project: string, id: string, now: number): PermissionCard => ({
+  id,
+  pid: process.pid,
+  session: d.session_id ?? '',
+  project,
+  tool: d.tool_name ?? '',
+  detail: requestDetail(d.tool_input),
+  always: alwaysAllow(d.permission_suggestions)?.label,
+  questions: (d.tool_name === 'AskUserQuestion' && parseQuestions(d.tool_input)) || undefined,
+  ts: now,
+});
 
 /** Claude Code doesn't stop our waiting hook when the terminal answers first, so later events clear the request. */
 export function clearAnswered(d: HookInput, now: number): void {
@@ -132,25 +147,14 @@ function denialWatcher(file: string, tool: string, detail: string, since: number
 
 /** False when the pet can't answer this one. Otherwise calls `finish` once, with the output to print ('' = none). */
 export function waitForPet(d: HookInput, project: string, now: number, finish: (out: string) => void): boolean {
+  if (process.env.BIG_STAR_PET_WORK) return false; // the app itself asks for work it started
   if (d.hook_event_name !== 'PermissionRequest' || !d.tool_name) return false;
-  const questions = d.tool_name === 'AskUserQuestion' ? parseQuestions(d.tool_input) : undefined;
-  if (questions === null) return false;
+  if (d.tool_name === 'AskUserQuestion' && !parseQuestions(d.tool_input)) return false;
   if (!petRunning()) return false;
   const id = `${now}-${process.pid}`;
-  const tool = d.tool_name;
-  const session = d.session_id ?? '';
-  const detail = requestDetail(d.tool_input);
-  addRequest({
-    id,
-    pid: process.pid,
-    session,
-    project,
-    tool,
-    detail,
-    always: alwaysAllow(d.permission_suggestions)?.label,
-    questions,
-    ts: now,
-  });
+  const card = makeCard(d, project, id, now);
+  const { tool, session, detail } = card;
+  addRequest(card);
   const deniedInTerminal = denialWatcher(d.transcript_path ?? '', tool, detail, now);
   const timer = setInterval(() => {
     const answer = readAnswer(id);

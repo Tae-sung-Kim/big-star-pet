@@ -222,6 +222,7 @@ body {
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+#card-close[hidden],
 #card-always[hidden] {
   display: none;
 }

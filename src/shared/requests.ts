@@ -44,7 +44,7 @@ export function listRequests(now: number): PermissionCard[] {
     const id = n.slice(0, -'.json'.length);
     const r = readJson(file(id)) as PermissionCard | null;
     if (!r) continue; // just removed
-    if (now - r.ts > WAIT_MS || !alive(r.pid)) {
+    if ((!r.work && now - r.ts > WAIT_MS) || !alive(r.pid)) {
       try {
         removeRequest(id);
       } catch {

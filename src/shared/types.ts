@@ -76,6 +76,8 @@ export interface PermissionCard {
   detail: string;
   /** what "keep allowing" would allow, in this session only */
   always?: string;
+  /** from work the pet started: there is no terminal to answer in, so it stays until answered */
+  work?: boolean;
   /** AskUserQuestion */
   questions?: Question[];
   ts: number;
