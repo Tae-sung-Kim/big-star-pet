@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
+  <defs>
+    <linearGradient id="sockGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F4EC" />
+      <stop offset="100%" stop-color="#DCD5C3" />
+    </linearGradient>
+  </defs>
+  <g class="skin skin-sock">
+    <g class="arm arm-l"><ellipse cx="24" cy="100" rx="8" ry="12" fill="#ECE6D8" /></g>
+    <g class="arm arm-r"><ellipse cx="136" cy="86" rx="8" ry="12" fill="#ECE6D8" /></g>
+    <path
+      class="body"
+      fill="url(#sockGrad)"
+      stroke="#D2C9B4"
+      stroke-width="2"
+      d="M34 34 H126 V110 C140 112 154 120 155 136 C156 154 138 159 120 159 H54 C40 159 34 148 34 136 Z"
+    />
+    <rect x="34" y="34" width="92" height="20" fill="#E0E0E0" />
+    <rect x="34" y="38" width="92" height="4" fill="#E35D5B" />
+    <rect x="34" y="46" width="92" height="4" fill="#4F86C6" />
+    <path
+      d="M34 136 C34 148 40 159 54 159 H66 C62 150 60 140 62 128 C52 126 40 128 34 132 Z"
+      fill="#C9BFA8"
+      opacity="0.6"
+    />
+    <circle cx="141" cy="142" r="8" fill="#B8AE98" />
+    <ellipse cx="143" cy="143" rx="6" ry="5.5" fill="#F7C9B6" />
+    <path d="M140 140 Q143 138 146 140" stroke="#E7A68F" stroke-width="1.5" fill="none" />
+    <g class="sprout stink" stroke="#9CC56A" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.85">
+      <path d="M52 28 C46 20 58 16 52 6" />
+      <path d="M80 26 C74 16 86 12 80 2" />
+      <path d="M108 28 C102 20 114 16 108 6" />
+    </g>
+  </g>
+</svg>

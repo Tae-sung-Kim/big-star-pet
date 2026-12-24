@@ -1,0 +1,155 @@
+// App entry: single instance, PATH fix, pet + chat windows, tray, shortcut, 250ms polling of state.json / command.json.
+import { mkdirSync, rmSync } from 'node:fs';
+import { readJson, writeJsonAtomic } from '@shared/files';
+import { paths, petHome } from '@shared/paths';
+import { answerRequest, listRequests } from '@shared/requests';
+import { type IncomingState, IPC, type PetState } from '@shared/types';
+import { app, globalShortcut, Menu } from 'electron';
+import { cancelAsk, fixPath, openGeneral } from './ask';
+import { openChat, resetChat, sendToChat, setChatAlwaysOnTop, startAutoFollow } from './chatWindow';
+import { commandPoller } from './commands';
+import { config, save } from './config';
+import { autoStart, claudeConnected, setAutoStart, setClaudeConnected } from './hooks';
+import { registerIpc } from './ipc';
+import { buildMenuTemplate, lastSignalLabel, type MenuActions } from './menu';
+import { notifyState } from './notify';
+import {
+  createPetWindow,
+  hidePet,
+  isPetVisible,
+  openPetDevTools,
+  petWindow,
+  resetPet,
+  sendCharacter,
+  sendSettings,
+  sendState,
+  setPetAlwaysOnTop,
+  setPetScale,
+  setRequests,
+  showPet,
+  togglePet,
+} from './petWindow';
+import { createTray, registerShortcut } from './tray';
+
+if (!app.requestSingleInstanceLock()) app.quit();
+// Windows needs an app id to show notifications: the installer's appId (electron-builder.yml), or the binary in dev.
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.claudepet.app' : process.execPath);
+app.on('second-instance', () => showPet()); // launched again → just show the pet
+
+let lastState: PetState | null = null;
+
+const readState = (): PetState | null => {
+  const s = readJson(paths.state()) as PetState | null;
+  return s && typeof s === 'object' && typeof s.ts === 'number' ? s : null;
+};
+
+/** SPEC 7: pet size + position and chat size + position back to defaults; character and options stay. */
+const resetAll = (): void => {
+  resetPet();
+  resetChat();
+};
+
+const showChat = (): void => {
+  showPet();
+  void openChat();
+};
+
+const actions: MenuActions = {
+  openChat: showChat,
+  openGeneral: () => void openGeneral(''),
+  setCharacter: (id) => {
+    config.character = id;
+    save();
+    sendCharacter(id);
+    sendToChat(IPC.character, id);
+  },
+  setScale: setPetScale,
+  setOption: (key, on) => {
+    config[key] = on;
+    save();
+    if (key === 'alwaysOnTop') {
+      setPetAlwaysOnTop(on);
+      setChatAlwaysOnTop(on);
+    } else sendSettings();
+  },
+  openDevTools: openPetDevTools,
+  toggle: togglePet,
+  resetAll,
+  quit: () => app.quit(),
+  setClaudeConnected,
+  setAutoStart,
+};
+
+const buildMenu = (): Menu =>
+  Menu.buildFromTemplate(
+    buildMenuTemplate(
+      config,
+      {
+        lastSignal: lastSignalLabel(lastState, Date.now()),
+        visible: isPetVisible(),
+        connected: claudeConnected(),
+        autoStart: autoStart(),
+      },
+      actions,
+    ),
+  );
+
+function startPolling(): void {
+  const pollCommand = commandPoller({ show: showPet, hide: hidePet, toggle: togglePet, reset: resetAll });
+  let seenTs = lastState?.ts ?? 0;
+  let seenIds: string[] = [];
+  setInterval(() => {
+    pollCommand();
+    const requests = listRequests(Date.now());
+    const ids = requests.map((r) => r.id);
+    if (ids.join() !== seenIds.join()) {
+      setRequests(requests);
+      if (!isPetVisible() && config.popOnAlert && ids.some((id) => !seenIds.includes(id))) showPet();
+      seenIds = ids;
+    }
+    const s = readState();
+    if (!s || s.ts === seenTs) return;
+    seenTs = s.ts;
+    lastState = s;
+    sendState(s as IncomingState);
+    notifyState(s, config.notify, showPet);
+    // pop up when Claude needs you, even if hidden
+    if (!isPetVisible() && config.popOnAlert && (s.state === 'waiting' || s.state === 'done')) showPet();
+  }, 250);
+}
+
+void app.whenReady().then(() => {
+  if (process.platform === 'darwin') app.dock?.hide();
+  fixPath();
+  mkdirSync(petHome(), { recursive: true });
+  lastState = readState();
+  createPetWindow({ initialState: () => lastState as IncomingState | null });
+  createTray({ onClick: togglePet, buildMenu });
+  registerShortcut(togglePet);
+  registerIpc({
+    showMenu: () => {
+      const w = petWindow();
+      if (w) buildMenu().popup({ window: w });
+    },
+    openChat: showChat,
+    resetAll,
+    answerRequest: (id, behavior) => {
+      const now = Date.now();
+      if (answerRequest(id, behavior, now)) {
+        sendState({ state: 'working', message: '이어서 진행 중', ts: now, local: true });
+      }
+    },
+  });
+  startPolling();
+  if (app.hasSingleInstanceLock()) writeJsonAtomic(paths.appPid(), process.pid); // hooks wait for buttons from now on
+  startAutoFollow();
+});
+
+app.on('before-quit', cancelAsk);
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  if (readJson(paths.appPid()) === process.pid) rmSync(paths.appPid(), { force: true });
+});
+app.on('window-all-closed', () => {
+  // keep running in the tray
+});

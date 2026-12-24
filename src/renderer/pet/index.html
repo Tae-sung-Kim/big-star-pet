@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>Claude Pet</title>
+    <link rel="stylesheet" href="./pet.css" />
+  </head>
+  <body>
+    <div id="stage" class="state-idle char-tofu fun">
+      <div id="bubble" class="hidden">
+        <span id="bubble-text"></span><span class="dots"><i>.</i><i>.</i><i>.</i></span>
+      </div>
+      <div id="card" role="alertdialog" aria-labelledby="card-title" aria-describedby="card-detail">
+        <div id="card-title"></div>
+        <pre id="card-detail"></pre>
+        <div id="card-buttons">
+          <button type="button" id="card-deny">거절</button>
+          <button type="button" id="card-allow">허용</button>
+        </div>
+      </div>
+      <button type="button" id="hide-btn" title="숨기기 (Ctrl+Alt+M / Cmd+Option+M)">–</button>
+      <div id="pet">
+        <div id="alert"></div>
+        <!-- Skins and the shared face are injected into #squash from skins/*.svg (main.ts). -->
+        <svg id="momo" viewBox="0 0 160 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Claude Pet">
+          <ellipse class="shadow" cx="80" cy="166" rx="42" ry="6" />
+          <g class="jump"><g class="squash" id="squash"></g></g>
+
+          <!-- outside the jump group so they don't bounce with the body -->
+          <g class="fx fx-soul">
+            <path
+              d="M80 30 C70 30 66 38 66 46 V60 L71 56 L75 60 L80 56 L85 60 L89 56 L94 60 V46 C94 38 90 30 80 30 Z"
+              fill="#fff"
+              opacity="0.92"
+            />
+            <circle cx="76" cy="44" r="1.8" fill="#556" />
+            <circle cx="84" cy="44" r="1.8" fill="#556" />
+            <ellipse cx="80" cy="50" rx="2" ry="2.6" fill="#556" />
+          </g>
+          <g class="rx rx-rocket">
+            <path d="M150 120 C150 104 156 96 160 92 C164 96 170 104 170 120 Z" fill="#ECEFF1" />
+            <circle cx="160" cy="106" r="3.5" fill="#64B5F6" />
+            <path d="M150 112 L144 122 L150 120 Z M170 112 L176 122 L170 120 Z" fill="#E53935" />
+            <path d="M154 122 C156 132 158 134 160 138 C162 134 164 132 166 122 Z" fill="#FFB300" />
+          </g>
+          <g class="zzz" fill="#8A9BB0" font-family="sans-serif" font-weight="700">
+            <text class="z z1" x="118" y="52" font-size="14">z</text>
+            <text class="z z2" x="128" y="40" font-size="18">z</text>
+            <text class="z z3" x="140" y="26" font-size="22">Z</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

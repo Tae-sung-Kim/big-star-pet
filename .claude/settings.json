@@ -1,0 +1,50 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm install)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm create:*)",
+      "Bash(pnpm dlx:*)",
+      "Bash(pnpm exec:*)",
+      "Bash(pnpm verify)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm build)",
+      "Bash(pnpm run test:*)",
+      "Bash(pnpm run typecheck)",
+      "Bash(pnpm run lint:*)",
+      "Bash(pnpm run build)",
+      "Bash(pnpm run verify)",
+      "Bash(pnpm run check)",
+      "Bash(pnpm run demo)",
+      "Bash(node --version)",
+      "Bash(node out/hook/index.cjs:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(pnpm run setup)",
+      "Bash(pnpm run remove)",
+      "Bash(pnpm setup)",
+      "Bash(pnpm remove:*)",
+      "Bash(pnpm dist)",
+      "Bash(pnpm run dist)"
+    ],
+    "deny": [
+      "Edit(./reference/**)",
+      "Write(./reference/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.cjs\"", "timeout": 25 }
+        ]
+      }
+    ]
+  }
+}

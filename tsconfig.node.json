@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"]
+  },
+  "include": [
+    "src/shared/**/*",
+    "src/hook/**/*",
+    "src/installer/**/*",
+    "src/main/**/*",
+    "src/preload/**/*",
+    "scripts/**/*",
+    "tests/**/*",
+    "*.config.ts",
+    "*.config.mts"
+  ]
+}

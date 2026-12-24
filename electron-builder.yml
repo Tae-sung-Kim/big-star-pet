@@ -1,0 +1,27 @@
+# Installers (SPEC 9). `pnpm dist` builds for the current OS (Windows → nsis, macOS → dmg).
+appId: com.claudepet.app
+productName: Claude Pet
+directories:
+  output: dist
+  buildResources: build # nothing there: icons are set per platform below
+files:
+  - out/**
+  - resources/**
+  - package.json
+asarUnpack:
+  - out/hook/** # run by plain `node` from Claude Code, so it must be a real file
+win:
+  target: nsis
+  icon: resources/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Claude Pet Setup.${ext}
+mac:
+  target: dmg
+  category: public.app-category.developer-tools
+  # shortcut: no mac icon yet (resources/icon.png is 128px, dmg needs 512px+), add icon.icns when there is one
+  extendInfo:
+    LSUIElement: true # menu bar app, no Dock icon
+dmg:
+  artifactName: Claude Pet.${ext}

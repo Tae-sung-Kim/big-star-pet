@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
+  <defs>
+    <linearGradient id="tofuGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFB" />
+      <stop offset="100%" stop-color="#EFE8D4" />
+    </linearGradient>
+  </defs>
+  <g class="skin skin-tofu">
+    <g class="feet">
+      <ellipse cx="58" cy="156" rx="11" ry="5.5" fill="#E2D7BC" />
+      <ellipse cx="102" cy="156" rx="11" ry="5.5" fill="#E2D7BC" />
+    </g>
+    <g class="arm arm-l"><rect x="12" y="98" width="15" height="24" rx="7.5" fill="#F4EFE0" /></g>
+    <g class="arm arm-r"><rect x="133" y="98" width="15" height="24" rx="7.5" fill="#F4EFE0" /></g>
+    <rect class="body" x="22" y="50" width="116" height="106" rx="20" fill="url(#tofuGrad)" stroke="#E6DDC6" stroke-width="2" />
+    <path d="M34 60 Q80 52 126 60" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9" />
+    <g class="sprout">
+      <circle cx="62" cy="48" r="6" fill="none" stroke="#7CC47F" stroke-width="3" />
+      <circle cx="76" cy="45" r="5" fill="none" stroke="#9AD49B" stroke-width="3" />
+      <path d="M112 30 C106 40 104 46 112 48 C120 46 118 40 112 30 Z" fill="#5B3A1E" />
+      <circle cx="110" cy="42" r="1.6" fill="#fff" opacity="0.8" />
+    </g>
+  </g>
+</svg>

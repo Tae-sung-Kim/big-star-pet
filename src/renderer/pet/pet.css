@@ -1,0 +1,1052 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+/* pet stays at the bottom center */
+#stage {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 220px;
+  height: 250px;
+  margin-left: -110px;
+}
+
+/* ---------- speech bubble ---------- */
+#bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 178px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 210px;
+  padding: 7px 11px;
+  background: #fff;
+  color: #2b2118;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  pointer-events: none;
+}
+#bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff;
+}
+#bubble.hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px);
+}
+#bubble .dots {
+  display: none;
+}
+.state-thinking #bubble .dots,
+.state-working #bubble .dots {
+  display: inline;
+}
+#bubble .dots i {
+  font-style: normal;
+  animation: dot 1.2s infinite;
+  opacity: 0;
+}
+#bubble .dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+#bubble .dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes dot {
+  30%,
+  70% {
+    opacity: 1;
+  }
+}
+
+/* ---------- permission card (SPEC 4-12) ---------- */
+#card {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 178px;
+  width: 304px;
+  margin-left: -152px;
+  padding: 10px;
+  background: #fff6e0;
+  color: #4a2c00;
+  border-radius: 14px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+  z-index: 6;
+}
+.has-card #card {
+  display: block;
+}
+.has-card #bubble {
+  display: none;
+}
+#card-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#card-detail {
+  max-height: 130px;
+  margin: 8px 0;
+  padding: 7px;
+  overflow-y: auto;
+  background: #fff;
+  color: #222;
+  border-radius: 8px;
+  font:
+    13px / 1.4 Consolas,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#card-buttons {
+  display: flex;
+  gap: 8px;
+}
+#card-buttons button {
+  flex: 1;
+  padding: 7px;
+  border: 1px solid #a65f00;
+  border-radius: 9px;
+  background: #fff;
+  color: #a65f00;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#card-buttons #card-allow {
+  background: #a65f00;
+  color: #fff;
+}
+#card-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- status colors (SPEC 4-4) ---------- */
+#bubble-text::before {
+  font-weight: 800;
+}
+.state-idle #bubble {
+  background: #eef5ff;
+  color: #2b5797;
+}
+.state-idle #bubble::after {
+  border-top-color: #eef5ff;
+}
+.state-done #bubble {
+  background: #eefbea;
+  color: #2e7d32;
+}
+.state-done #bubble::after {
+  border-top-color: #eefbea;
+}
+.state-done #bubble-text::before {
+  content: "✓ ";
+}
+.state-waiting #bubble {
+  background: #fff6e0;
+  color: #a65f00;
+}
+.state-waiting #bubble::after {
+  border-top-color: #fff6e0;
+}
+.state-waiting #bubble-text::before {
+  content: "? ";
+}
+.state-error #bubble {
+  background: #fff0f0;
+  color: #c62828;
+}
+.state-error #bubble::after {
+  border-top-color: #fff0f0;
+}
+.state-error #bubble-text::before {
+  content: "⚠ ";
+}
+.state-sleep #bubble {
+  background: #f1f2f4;
+  color: #6b7280;
+}
+.state-sleep #bubble::after {
+  border-top-color: #f1f2f4;
+}
+
+/* ---------- pet ---------- */
+#pet {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 150px;
+  height: 165px;
+  margin-left: -75px;
+  cursor: grab;
+}
+#pet:active,
+#stage.dragging #pet {
+  cursor: grabbing;
+}
+#momo {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#momo g,
+#momo path,
+#momo ellipse,
+#momo text {
+  transform-box: fill-box;
+}
+.jump,
+.squash {
+  transform-origin: center bottom;
+}
+.sprout {
+  transform-origin: center bottom;
+  animation: sway 3s ease-in-out infinite;
+}
+.arm-l {
+  transform-origin: right center;
+}
+.arm-r {
+  transform-origin: left center;
+}
+.shadow {
+  fill: rgba(0, 0, 0, 0.18);
+  transform-origin: center;
+}
+
+/* default visibility */
+.eyes,
+.mouth,
+.sweat,
+.sparkles,
+.zzz {
+  display: none;
+}
+#stage.dragging .squash {
+  transform: scale(1.04, 0.96);
+}
+
+/* ---------- hide button (shows on hover) ---------- */
+#hide-btn {
+  position: absolute;
+  left: 30px;
+  bottom: 140px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(40, 44, 52, 0.75);
+  color: #fff;
+  font: 700 15px / 20px sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 5;
+}
+#stage:hover #hide-btn {
+  opacity: 1;
+}
+#stage.dragging #hide-btn {
+  opacity: 0;
+}
+
+/* ---------- alert badge ---------- */
+#alert {
+  position: absolute;
+  top: 18px;
+  right: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font: 800 17px / 26px sans-serif;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  display: none;
+  animation: pulse 0.9s ease-in-out infinite;
+}
+.state-waiting #alert {
+  display: block;
+  background: #f5a524;
+}
+.state-waiting #alert::after {
+  content: "?";
+}
+.state-error #alert {
+  display: block;
+  background: #ff4d4f;
+}
+.state-error #alert::after {
+  content: "!";
+}
+
+/* ---------- idle ---------- */
+.state-idle .eyes-open,
+.state-idle .m-smile {
+  display: inline;
+}
+.state-idle .squash {
+  animation: breathe 2.6s ease-in-out infinite;
+}
+.state-idle .eyes-open {
+  transform-origin: center;
+  animation: blink 4.5s infinite;
+}
+
+/* ---------- thinking ---------- */
+.state-thinking .eyes-open,
+.state-thinking .m-o {
+  display: inline;
+}
+.state-thinking .squash {
+  animation: tilt 2.2s ease-in-out infinite;
+}
+.state-thinking .eyes-open {
+  transform: translate(3px, -3px);
+}
+
+/* ---------- working ---------- */
+.state-working .eyes-open,
+.state-working .m-open,
+.state-working .sweat {
+  display: inline;
+}
+.state-working .jump {
+  animation: hop 0.45s ease-in-out infinite;
+}
+.state-working .arm-l {
+  animation: wave-l 0.3s ease-in-out infinite alternate;
+}
+.state-working .arm-r {
+  animation: wave-r 0.3s ease-in-out infinite alternate;
+}
+.state-working .sweat {
+  animation: drip 1.2s ease-in infinite;
+}
+.state-working .shadow {
+  animation: shadow-hop 0.45s ease-in-out infinite;
+}
+
+/* ---------- done ---------- */
+.state-done .eyes-happy,
+.state-done .m-open,
+.state-done .sparkles {
+  display: inline;
+}
+.state-done .jump {
+  animation: big-jump 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) 3;
+}
+.state-done .arm-l {
+  animation: cheer-l 0.45s ease-in-out infinite alternate;
+}
+.state-done .arm-r {
+  animation: cheer-r 0.45s ease-in-out infinite alternate;
+}
+.state-done .sp {
+  transform-origin: center;
+  animation: twinkle 0.9s ease-in-out infinite;
+}
+.state-done .sp2 {
+  animation-delay: 0.3s;
+}
+.state-done .sp3 {
+  animation-delay: 0.6s;
+}
+
+/* ---------- waiting (needs you) ---------- */
+.state-waiting .eyes-open,
+.state-waiting .m-o {
+  display: inline;
+}
+.state-waiting .jump {
+  animation: nudge 1.4s ease-in-out infinite;
+}
+.state-waiting .arm-r {
+  animation: call 0.5s ease-in-out infinite alternate;
+}
+
+/* ---------- error ---------- */
+.state-error .eyes-x,
+.state-error .m-wavy,
+.state-error .sweat {
+  display: inline;
+}
+.state-error .squash {
+  animation: shake 0.5s ease-in-out 4;
+}
+.state-error .body {
+  filter: saturate(0.6) brightness(0.95);
+}
+.state-error .skin-tofu .body {
+  filter: none;
+}
+
+/* ---------- sleep ---------- */
+.state-sleep .eyes-closed,
+.state-sleep .m-flat,
+.state-sleep .zzz {
+  display: inline;
+}
+.state-sleep .squash {
+  animation: breathe 4s ease-in-out infinite;
+}
+.state-sleep .sprout {
+  animation: droop 4s ease-in-out infinite;
+}
+.state-sleep .z {
+  opacity: 0;
+  animation: float-z 3s ease-in infinite;
+}
+.state-sleep .z2 {
+  animation-delay: 1s;
+}
+.state-sleep .z3 {
+  animation-delay: 2s;
+}
+
+/* ---------- petted (click) ---------- */
+#stage.petted .squash {
+  animation: squish 0.5s ease-out;
+}
+#stage.petted .eyes {
+  display: none;
+}
+#stage.petted .eyes-happy {
+  display: inline;
+}
+
+/* ---------- character skins (SPEC 4-7) ---------- */
+.skin {
+  display: none;
+}
+.char-tofu .skin-tofu,
+.char-potato .skin-potato,
+.char-mug .skin-mug,
+.char-booger .skin-booger,
+.char-poop .skin-poop,
+.char-sock .skin-sock {
+  display: inline;
+}
+.char-tofu .cheek {
+  opacity: 0.45;
+}
+.char-potato .cheek {
+  opacity: 0.35;
+}
+.char-booger .cheek {
+  fill: #e88b8b;
+  opacity: 0.4;
+}
+.char-poop .cheek {
+  opacity: 0.3;
+}
+.char-sock .cheek {
+  opacity: 0.5;
+}
+.acc-steam {
+  animation: steam 2.6s ease-in-out infinite !important;
+}
+.state-working .acc-steam {
+  animation-duration: 1s !important;
+}
+.state-sleep .acc-steam {
+  opacity: 0.2;
+  animation: none !important;
+}
+.jelly {
+  transform-origin: center bottom;
+  animation: jelly 2.2s ease-in-out infinite;
+}
+.state-working .jelly {
+  animation-duration: 0.6s;
+}
+.drip {
+  transform-origin: 117px 146px;
+  transform-box: view-box;
+  animation: drip-stretch 2.6s ease-in-out infinite;
+}
+.fly {
+  transform-box: view-box !important;
+  transform-origin: 80px 70px !important;
+  animation: fly-orbit 3.2s linear infinite !important;
+}
+.state-working .fly {
+  animation-duration: 1.2s !important;
+}
+.stink {
+  animation: steam 2.4s ease-in-out infinite !important;
+}
+.state-working .stink {
+  animation-duration: 1s !important;
+}
+
+/* ---------- funny props per state (설정: 웃긴 소품, SPEC 4-8) ---------- */
+.fx {
+  display: none;
+}
+.fun.state-working .fx-headband,
+.fun.state-thinking .fx-gear,
+.fun.state-done .fx-shades,
+.fun.state-error .fx-soul,
+.fun.state-sleep .fx-snot {
+  display: inline;
+}
+.fx-headband .tails {
+  transform-origin: left center;
+  animation: flap 0.25s ease-in-out infinite alternate;
+}
+.fx-gear {
+  transform-origin: center;
+  animation: spin 1.6s linear infinite;
+}
+.fx-shades {
+  animation: shades-drop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.fx-soul {
+  animation: soul 2.2s ease-out infinite;
+}
+.fx-snot {
+  transform-origin: left top;
+  animation: snot 2.8s ease-in-out infinite;
+}
+.fun.state-done .eyes-happy {
+  opacity: 0;
+}
+
+/* ---------- season costumes (SPEC 4-10) ---------- */
+.season-hat {
+  display: none;
+}
+.season-santa .hat-santa,
+.season-party .hat-party,
+.season-witch .hat-witch {
+  display: inline;
+}
+.season-on .skin-tofu .sprout,
+.season-on .skin-potato .sprout,
+.season-on .skin-booger .sprout {
+  display: none;
+}
+.char-sock .season-hat {
+  transform: translateY(-16px) rotate(-8deg);
+}
+.char-poop .season-hat {
+  transform: translate(4px, -6px) scale(0.8);
+  transform-origin: 80px 52px;
+  transform-box: view-box;
+}
+.char-booger .season-hat,
+.char-potato .season-hat {
+  transform: translateY(-4px) rotate(-8deg);
+}
+.hat-santa circle {
+  animation: pompom 1.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* ---------- reactions (SPEC 4-9) ---------- */
+.rx {
+  display: none;
+}
+.reacting .fx {
+  display: none !important;
+}
+.reacting .eyes,
+.reacting .mouth {
+  display: none !important;
+}
+
+/* commit + tests passed: big happy jump */
+.react-confetti .eyes-happy,
+.react-cheer .eyes-happy,
+.react-confetti .m-open,
+.react-cheer .m-open,
+.react-rocket .eyes-happy,
+.react-rocket .m-open {
+  display: inline !important;
+}
+.react-confetti .jump,
+.react-cheer .jump {
+  animation: big-jump 0.8s cubic-bezier(0.3, 0.7, 0.4, 1) 3 !important;
+}
+.react-confetti .arm-l,
+.react-cheer .arm-l {
+  animation: cheer-l 0.3s ease-in-out infinite alternate !important;
+}
+.react-confetti .arm-r,
+.react-cheer .arm-r {
+  animation: cheer-r 0.3s ease-in-out infinite alternate !important;
+}
+
+/* push: rocket flies up */
+.react-rocket .rx-rocket {
+  display: inline;
+  animation: rocket 1.6s ease-in 1 forwards;
+  transform-box: view-box;
+}
+.react-rocket .jump {
+  animation: hop 0.45s ease-in-out 3 !important;
+}
+
+/* tests failed: rain cloud + slump */
+.react-despair .rx-rain {
+  display: inline;
+  transform: translateY(-20px);
+}
+.react-despair .season-hat {
+  opacity: 0.35;
+}
+.react-despair .rx-rain .drop {
+  animation: rain 0.6s linear infinite;
+}
+.react-despair .eyes-closed,
+.react-despair .m-wavy {
+  display: inline !important;
+}
+.react-despair .squash {
+  animation: none !important;
+  transform: scale(1.06, 0.88) !important;
+}
+.react-despair .body {
+  filter: saturate(0.5) brightness(0.92);
+}
+
+/* rm -rf: scream */
+.react-scream .rx-scream {
+  display: inline;
+  animation: pulse 0.2s ease-in-out infinite;
+  transform-origin: center;
+}
+.react-scream .eyes-open,
+.react-scream .m-o {
+  display: inline !important;
+}
+.react-scream .eyes-open {
+  transform: scale(1.25);
+  transform-origin: center;
+}
+.react-scream .m-o {
+  transform: scale(2.2);
+  transform-origin: center;
+}
+.react-scream .squash {
+  animation: shake 0.12s linear infinite !important;
+}
+
+/* force push: faint (falls over, gets back up) */
+.react-faint .eyes-x,
+.react-faint .m-wavy {
+  display: inline !important;
+}
+.react-faint .jump {
+  animation: faint 2.6s ease-in-out 1 !important;
+  transform-origin: left bottom !important;
+}
+
+/* confetti pieces (made in main.ts) */
+.confetti-piece {
+  position: absolute;
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 6;
+  animation: confetti-fall 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+
+/* ---------- keyframes ---------- */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.03, 0.97);
+  }
+}
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes droop {
+  0%,
+  100% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+@keyframes tilt {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes shadow-hop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.85);
+  }
+}
+@keyframes wave-l {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(25deg);
+  }
+}
+@keyframes wave-r {
+  from {
+    transform: rotate(10deg);
+  }
+  to {
+    transform: rotate(-25deg);
+  }
+}
+@keyframes cheer-l {
+  from {
+    transform: rotate(20deg) translateY(-4px);
+  }
+  to {
+    transform: rotate(60deg) translateY(-10px);
+  }
+}
+@keyframes cheer-r {
+  from {
+    transform: rotate(-20deg) translateY(-4px);
+  }
+  to {
+    transform: rotate(-60deg) translateY(-10px);
+  }
+}
+@keyframes call {
+  from {
+    transform: rotate(-30deg);
+  }
+  to {
+    transform: rotate(-70deg);
+  }
+}
+@keyframes drip {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@keyframes big-jump {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.12, 0.86);
+  }
+  45% {
+    transform: translateY(-26px) scale(0.94, 1.08);
+  }
+  75% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.4);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}
+@keyframes nudge {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  70% {
+    transform: translateY(-8px) rotate(-5deg);
+  }
+  80% {
+    transform: translateY(0) rotate(5deg);
+  }
+  90% {
+    transform: translateY(-4px) rotate(0);
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+@keyframes float-z {
+  0% {
+    transform: translate(0, 8px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(8px, -14px);
+    opacity: 0;
+  }
+}
+@keyframes squish {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.15, 0.85);
+  }
+  60% {
+    transform: scale(0.95, 1.05);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes steam {
+  0% {
+    transform: translateY(4px);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@keyframes jelly {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0);
+  }
+  30% {
+    transform: scale(1.04, 0.96) skewX(2deg);
+  }
+  60% {
+    transform: scale(0.97, 1.03) skewX(-2deg);
+  }
+}
+@keyframes drip-stretch {
+  0%,
+  100% {
+    transform: scaleY(0.75);
+  }
+  60% {
+    transform: scaleY(1.15);
+  }
+  70% {
+    transform: scaleY(1.1);
+  }
+}
+@keyframes fly-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes flap {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shades-drop {
+  from {
+    transform: translateY(-36px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes soul {
+  0% {
+    transform: translateY(14px) scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(6px, -30px) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes snot {
+  0%,
+  100% {
+    transform: scale(0.35);
+  }
+  65% {
+    transform: scale(1.3);
+  }
+  70% {
+    transform: scale(1.32);
+  }
+}
+@keyframes pompom {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: translate(-1px, 2px);
+  }
+}
+@keyframes rocket {
+  0% {
+    transform: translate(-30px, 20px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-10px, -170px);
+    opacity: 0;
+  }
+}
+@keyframes rain {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes faint {
+  0% {
+    transform: rotate(0);
+  }
+  10% {
+    transform: rotate(-8deg);
+  }
+  20% {
+    transform: rotate(6deg);
+  }
+  35%,
+  80% {
+    transform: translate(10px, 0) rotate(-32deg) scale(0.95);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes confetti-fall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+    opacity: 0;
+  }
+}

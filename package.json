@@ -1,0 +1,42 @@
+{
+  "name": "claude-pet",
+  "productName": "Claude Pet",
+  "version": "2.0.0",
+  "description": "Desktop pet that reacts to Claude Code (via hooks)",
+  "main": "./out/main/index.js",
+  "private": true,
+  "scripts": {
+    "postinstall": "node node_modules/electron/install.js",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build && pnpm run build:hook",
+    "build:hook": "esbuild src/hook/index.ts --bundle --platform=node --format=cjs --target=node18 --outfile=out/hook/index.cjs",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "verify": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build",
+    "setup": "pnpm run build:hook && tsx src/installer/install.ts",
+    "remove": "tsx src/installer/install.ts --remove",
+    "check": "pnpm run build:hook && tsx src/installer/check.ts",
+    "demo": "tsx scripts/demo.ts",
+    "show": "tsx scripts/command.ts show",
+    "hide": "tsx scripts/command.ts hide",
+    "toggle": "tsx scripts/command.ts toggle",
+    "reset": "tsx scripts/command.ts reset",
+    "shortcut": "pnpm run build && tsx scripts/shortcut.ts",
+    "dist": "pnpm run build && electron-builder",
+    "release": "tsx scripts/release.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^26.6.11",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

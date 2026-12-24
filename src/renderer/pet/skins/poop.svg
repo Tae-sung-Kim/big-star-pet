@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
+  <defs>
+    <linearGradient id="poopGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C08A52" />
+      <stop offset="100%" stop-color="#8E5C2C" />
+    </linearGradient>
+  </defs>
+  <g class="skin skin-poop">
+    <g class="arm arm-l"><ellipse cx="18" cy="128" rx="9" ry="12" fill="#A8743E" /></g>
+    <g class="arm arm-r"><ellipse cx="142" cy="128" rx="9" ry="12" fill="#A8743E" /></g>
+    <g class="body" fill="url(#poopGrad)">
+      <ellipse cx="80" cy="138" rx="62" ry="20" />
+      <ellipse cx="80" cy="112" rx="48" ry="19" />
+      <ellipse cx="80" cy="88" rx="34" ry="17" />
+      <path d="M68 76 C66 58 82 56 86 46 C92 54 94 66 86 74 Z" />
+    </g>
+    <g fill="#fff" opacity="0.35">
+      <ellipse cx="50" cy="132" rx="10" ry="4" transform="rotate(-10 50 132)" />
+      <ellipse cx="60" cy="106" rx="8" ry="3.5" transform="rotate(-12 60 106)" />
+      <ellipse cx="68" cy="82" rx="6" ry="3" transform="rotate(-15 68 82)" />
+    </g>
+    <circle cx="62" cy="90" r="12" fill="#fff" />
+    <circle cx="98" cy="90" r="12" fill="#fff" />
+    <g class="sprout fly">
+      <ellipse cx="136" cy="44" rx="3.5" ry="3" fill="#333" />
+      <ellipse cx="133" cy="40" rx="3" ry="2" fill="#dfeffa" opacity="0.9" />
+      <ellipse cx="139" cy="40" rx="3" ry="2" fill="#dfeffa" opacity="0.9" />
+      <path d="M118 52 Q126 46 131 46" stroke="#999" stroke-width="1" fill="none" stroke-dasharray="2 2" />
+    </g>
+  </g>
+</svg>

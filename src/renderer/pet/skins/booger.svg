@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 175">
+  <defs>
+    <radialGradient id="boogerGrad" cx="36%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#D3E77A" />
+      <stop offset="55%" stop-color="#A9C84A" />
+      <stop offset="100%" stop-color="#7E9F32" />
+    </radialGradient>
+  </defs>
+  <g class="skin skin-booger">
+    <g class="feet">
+      <ellipse cx="58" cy="155" rx="12" ry="6" fill="#7E9F32" />
+      <ellipse cx="100" cy="155" rx="12" ry="6" fill="#7E9F32" />
+    </g>
+    <g class="arm arm-l"><ellipse cx="24" cy="110" rx="9" ry="13" fill="#9BBE40" /></g>
+    <g class="arm arm-r"><ellipse cx="136" cy="108" rx="9" ry="13" fill="#9BBE40" /></g>
+    <path
+      class="body jelly"
+      fill="url(#boogerGrad)"
+      d="M70 48 C88 38 104 50 116 56 C138 66 146 92 140 114 C136 134 124 154 92 156 C70 158 60 150 44 150 C24 148 16 128 20 106 C22 86 30 76 40 66 C48 58 58 54 70 48 Z"
+    />
+    <ellipse cx="54" cy="66" rx="13" ry="7" fill="#fff" opacity="0.5" transform="rotate(-28 54 66)" />
+    <circle cx="120" cy="72" r="3" fill="#fff" opacity="0.55" />
+    <g class="drip">
+      <path
+        d="M116 146 C118 156 117 164 119 172"
+        stroke="#A9C84A"
+        stroke-width="4"
+        fill="none"
+        stroke-linecap="round"
+        opacity="0.9"
+      />
+      <ellipse cx="119" cy="174" rx="4.5" ry="5.5" fill="#B7D45A" />
+    </g>
+    <g class="sprout">
+      <path d="M74 48 C70 38 74 30 70 22" stroke="#4E5A2A" stroke-width="2" fill="none" stroke-linecap="round" />
+      <path d="M84 46 C86 38 82 32 86 26" stroke="#4E5A2A" stroke-width="2" fill="none" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>
